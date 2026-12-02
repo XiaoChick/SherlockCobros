@@ -1,4 +1,6 @@
-<h1 align="center">SherlockCobros</h1>
+<p align="center">
+  <img src="logo.svg" alt="SherlockCobros" width="420">
+</p>
 
 <p align="center">
   <b>¿Llegará tu pyme a pagar la nómina?</b><br>
@@ -157,7 +159,8 @@ Preferimos decirlo claro:
 ```
 .
 ├── index.html   Demo interactiva (GitHub Pages). Un solo fichero, con los datos de ejemplo dentro.
-└── README.md    Este documento
+├── README.md    Este documento
+└── logo.svg     Logo de SherlockCobros
 ```
 
 Los datos de ejemplo de la demo cuentan una historia: la empresa tiene 11.800 € en el banco el 2 de diciembre y debe pagar 25.500 € (nómina, Seguridad Social y proveedores) antes del 28. Tiene 16 facturas vencidas sin cobrar, y cuatro clientes con contratos que cambian cuándo y cuánto se puede reclamar:
