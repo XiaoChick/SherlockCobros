@@ -1,6 +1,4 @@
-<p align="center">
-  <img src="marca/svg/logo_con_lema_oscuro.svg" alt="SherlockCobros" width="420">
-</p>
+<h1 align="center">SherlockCobros</h1>
 
 <p align="center">
   <b>¿Llegará tu pyme a pagar la nómina?</b><br>
@@ -8,9 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://xiaochick.github.io/SherlockCobros/"><b>▶ Probar la demo</b></a> ·
-  <a href="media/video_demo.mp4">Ver el vídeo (1 min)</a> ·
-  <a href="docs/metricas.md">Métricas</a>
+  <a href="https://xiaochick.github.io/SherlockCobros/"><b>▶ Probar la demo</b></a>
 </p>
 
 ---
@@ -72,11 +68,6 @@ Y en cinco pasos recibe un plan:
 | 4 · Mensaje | Borrador de reclamación que cita la cláusula literal del contrato. Nada se envía sin aprobarlo. |
 | 5 · Plan | Cuatro escenarios de cobro (optimista, esperado, prudente, estrés) y qué pagos se pueden negociar. |
 
-<p align="center">
-  <img src="media/captura_caja.png" alt="Paso 2: hueco de caja de 13.700 € el 28 de diciembre" width="49%">
-  <img src="media/captura_reclamar.png" alt="Paso 3: qué reclamar y qué todavía no según el contrato" width="49%">
-</p>
-
 **Lo que nos diferencia de otras herramientas de cobro:**
 
 - **Prioriza por necesidad de caja**, no por fecha de factura. La pregunta es "¿llego al día 28?".
@@ -108,46 +99,17 @@ Y en cinco pasos recibe un plan:
 
 ## 4. Probar la demo
 
-### En el navegador (recomendado)
-
 **👉 https://xiaochick.github.io/SherlockCobros/**
 
-1. Pulsa **"Probar con los datos de ejemplo"** (o sube tus propios ficheros desde [`datos_ejemplo/`](datos_ejemplo/)).
+1. Pulsa **"Probar con los datos de ejemplo"**. La demo trae dentro los datos sintéticos, así que no hace falta descargar nada.
 2. Pulsa **"Analizar mi caja"**.
 3. Recorre los cinco pasos. En el paso 3, pulsa la fila del **Hotel Mirador (F2026-0037)** para ver la cláusula y marca la casilla *"ignorando los contratos"* para ver el contraste.
 
 La demo es un único fichero HTML ([`index.html`](index.html)) que calcula todo en el navegador. **No envía ningún dato a ningún servidor** y funciona sin conexión: también puedes descargarlo y abrirlo con doble clic.
 
-Para probar la robustez, sube [`extracto_banco_B.csv`](datos_ejemplo/extracto_banco_B.csv) (formato de banco español) en lugar de `extracto.csv`: el resultado es idéntico.
-
-### Vídeo
-
-Si prefieres no tocar nada: [`media/video_demo.mp4`](media/video_demo.mp4), 1 minuto.
-
-### Motor de referencia en Python
-
-El cálculo de la demo es un port a JavaScript de este motor, y coinciden al céntimo. Solo usa la biblioteca estándar:
-
-```bash
-python3 motor/motor_referencia.py
-```
-
-Salida esperada (extracto):
-
-```
-impagadas por factura: 16 | verdad: 16 | tp/fp/fn: 16 0 0
-importe pendiente motor/verdad: 67835.62 67835.62
-reglas usadas: {'cliente+importe': 10, 'numero': 15, 'importe_unico': 6, 'combinado': 3}
-caja: 11800.0 salidas 28/12: 25500.0 hueco: 13700.0
-reclamables hoy: 14 | aún no vencen por contrato: ['F2026-0037', 'F2026-0040']
-privacidad fugas: 0 | interés Vega motor/esperado: 60.25 60.25
-```
-
-Escribe el resultado completo en `motor/resultado.json`. La fecha de "hoy" está fijada al 02/12/2026 para que la demo sea reproducible.
-
 ## 5. Métricas medidas
 
-Medidas con los datos sintéticos (58 facturas, 99 movimientos bancarios, 4 contratos), comparando con la solución correcta en [`verdad_impagados.csv`](datos_ejemplo/verdad_impagados.csv). **Prueban que el motor funciona; no que acierte en cualquier pyme.**
+Medidas con los datos sintéticos de la demo (58 facturas, 99 movimientos bancarios, 4 contratos), comparando el resultado del motor con la solución correcta preparada a mano. **Prueban que el motor funciona; no que acierte en cualquier pyme.**
 
 | Métrica | Resultado |
 |---|---|
@@ -161,7 +123,7 @@ Medidas con los datos sintéticos (58 facturas, 99 movimientos bancarios, 4 cont
 | Facturas que la fecha da por vencidas pero el contrato no | **2** (Hotel Mirador) |
 | Formatos de extracto con el mismo resultado | **2 de 2** |
 
-**Lo que todavía no está medido** y mediríamos en un piloto con pymes reales: acierto en la extracción de contratos (objetivo ≥ 95 % de campos correctos), reclamaciones erróneas (objetivo 0), euros cobrados en 30 días, días de cobro ganados y horas ahorradas al mes. Detalle en [`docs/metricas.md`](docs/metricas.md).
+**Lo que todavía no está medido**, y mediríamos en un piloto con pymes reales: acierto en la extracción de contratos (objetivo ≥ 95 % de campos correctos), reclamaciones erróneas (objetivo 0), euros cobrados en 30 días, días de cobro ganados y horas ahorradas al mes.
 
 ## 6. Privacidad, seguridad y avisos legales
 
@@ -194,24 +156,11 @@ Preferimos decirlo claro:
 
 ```
 .
-├── index.html                  Demo interactiva (GitHub Pages). Un solo fichero, sin dependencias.
-├── datos_ejemplo/              Datos sintéticos de Instalaciones Demo SL
-│   ├── facturas.csv              58 facturas emitidas
-│   ├── extracto.csv              99 movimientos bancarios (formato estándar)
-│   ├── extracto_banco_B.csv      el mismo extracto en formato de banco español
-│   ├── facturas_proveedores.csv  5 facturas por pagar
-│   ├── verdad_impagados.csv      solución correcta, para medir el motor
-│   └── contratos/                4 contratos de clientes (ficticios)
-├── motor/
-│   └── motor_referencia.py     Motor de cálculo en Python (biblioteca estándar)
-├── docs/
-│   ├── metricas.md             Métricas medidas y por medir
-│   └── prototipo_v1_detective_cobros.html   Primera versión de la demo, con el nombre anterior
-├── marca/                      Logotipos (SVG y PNG) y guía de marca
-└── media/                      Vídeo de la demo y capturas
+├── index.html   Demo interactiva (GitHub Pages). Un solo fichero, con los datos de ejemplo dentro.
+└── README.md    Este documento
 ```
 
-Los datos de ejemplo cuentan una historia: la empresa tiene 11.800 € en el banco el 2 de diciembre y debe pagar 25.500 € (nómina, Seguridad Social y proveedores) antes del 28. Tiene 16 facturas vencidas sin cobrar, y cuatro clientes con contratos que cambian cuándo y cuánto se puede reclamar:
+Los datos de ejemplo de la demo cuentan una historia: la empresa tiene 11.800 € en el banco el 2 de diciembre y debe pagar 25.500 € (nómina, Seguridad Social y proveedores) antes del 28. Tiene 16 facturas vencidas sin cobrar, y cuatro clientes con contratos que cambian cuándo y cuánto se puede reclamar:
 
 | Contrato | Qué cambia |
 |---|---|

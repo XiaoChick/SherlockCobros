@@ -1,6 +1,0 @@
-n_factura_prov,proveedor,fecha_emision,fecha_vencimiento,importe,penalizacion_demora,relacion
-P-2611-014,Suministros Electricos Mora,2026-11-10,2026-12-10,1480.00,interes legal,proveedor habitual
-P-2611-021,Ferreteria Central,2026-11-12,2026-12-12,820.00,interes legal,proveedor habitual
-P-2611-033,Fontamadrid SL,2026-11-15,2026-12-15,1960.00,recargo 2 % si se paga tarde,proveedor clave
-P-2611-040,Combustibles Vega,2026-11-18,2026-12-18,640.00,interes legal,proveedor habitual
-P-2611-052,Climavent SA,2026-11-22,2026-12-22,1900.00,recargo 3 % + corte de suministro,proveedor clave
