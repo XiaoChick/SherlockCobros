@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SherlockCobros · prototipo AI Boost</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+<style>
+  /* Marca SherlockCobros: cabecera azul pizarra con el logo, fondo marfil, verde británico de apoyo, ámbar solo para la acción principal */
+  :root{
+    --bg:#FAF9F6; --card:#FFFFFF; --ink:#0F172A; --muted:#64748B; --line:#E6E2D9; --soft:#F3F1EB;
+    --slate:#0F172A; --green:#064E3B; --green2:#3FAE73; --greenink:#0B6B4C; --mint:#E7F3EC;
+    --amber:#D97706; --amberbg:#FDF3E2; --amberink:#8A4B05;
+    --red:#B42318; --redbg:#FDECEA; --mist:#64748B; --mistbg:#EEF1F5;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",Calibri,Arial,sans-serif;font-size:15px;line-height:1.5;accent-color:var(--green)}
+  header{background:var(--slate);color:#FAF9F6;padding:12px 28px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+  header .logo{display:flex;align-items:center;line-height:0}
+  header .logo svg{height:54px;width:auto;margin:-10px 0 -10px -12px}
+  header .sub{color:#CBD5E1;font-size:13px}
+  header .badge{margin-left:auto;background:rgba(217,119,6,.16);color:#FBBF6A;border:1px solid rgba(217,119,6,.4);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:500}
+  nav{background:#FFFFFF;border-bottom:1px solid var(--line);padding:14px 28px 12px}
+  .steps{max-width:880px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+  .step{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0 4px;font:inherit;color:var(--muted);cursor:pointer;min-width:0}
+  .step:disabled{cursor:not-allowed}
+  .step::before{content:"";position:absolute;top:15px;right:calc(50% + 20px);left:calc(-50% + 20px);height:2px;border-radius:2px;background:var(--line)}
+  .step:first-child::before{display:none}
+  .step .dot{position:relative;z-index:1;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:13.5px;font-weight:700;background:#fff;border:2px solid #D3CEC2;color:var(--muted);transition:all .2s}
+  .step .lbl{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .step:not(:disabled):hover .dot{border-color:var(--green);color:var(--green)}
+  .step.done .dot{background:var(--green);border-color:var(--green);color:#FAF9F6}
+  .step.done .lbl{color:var(--green)}
+  .step.done::before,.step.on::before{background:var(--green)}
+  .step.on .dot{background:var(--amber);border-color:var(--amber);color:var(--slate);box-shadow:0 0 0 5px rgba(217,119,6,.18)}
+  .step.on .lbl{color:var(--ink);font-weight:700}
+  .step:focus-visible{outline:none}
+  .step:focus-visible .dot{outline:3px solid rgba(217,119,6,.5);outline-offset:2px}
+  @media(max-width:600px){nav{padding:12px 12px 10px}.step .lbl{font-size:11.5px}}
+  @media(max-width:420px){.step:not(.on) .lbl{display:none}.step.on .lbl{overflow:visible}}
+  main{max-width:1180px;margin:0 auto;padding:28px 28px 60px}
+  h1{font-size:28px;margin:4px 0 6px;letter-spacing:-.02em;font-weight:700}
+  p.lead{color:var(--muted);margin:0 0 20px;max-width:760px}
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .card h3{margin:0 0 8px;font-size:15px;font-weight:600}
+  .card.hero{background:var(--slate);border-color:var(--slate);color:#FAF9F6}
+  .card.hero .muted,.card.hero .note{color:#CBD5E1}
+  .card.hero .big{color:var(--amber)}.card.hero .big.ok{color:var(--green2)}
+  .card.claim{background:var(--green);border-color:var(--green);color:#FAF9F6}
+  .card.claim .muted,.card.claim .note{color:#C9E7D7}.card.claim .ok-t{color:#FAF9F6}
+  .view{display:none}.view.on{display:block}
+  .btn{background:var(--amber);color:var(--slate);border:0;border-radius:10px;padding:11px 20px;font:inherit;font-weight:600;cursor:pointer}
+  .btn:hover:not(:disabled){filter:brightness(1.06)}
+  .btn.sec{background:transparent;color:var(--green);border:1px solid var(--green)}
+  .btn.link{background:none;border:0;color:var(--green);text-decoration:underline;padding:6px 4px;font-weight:500}
+  .btn:disabled{opacity:.4;cursor:default}
+  .drop{position:relative;border:2px dashed #D3CEC2;border-radius:14px;padding:18px 16px;text-align:center;color:var(--muted);min-height:150px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;background:var(--card);cursor:pointer;transition:border-color .15s,background .15s}
+  .drop:hover,.drop.over{border-color:var(--green);background:var(--mint)}
+  .drop:focus-within{outline:3px solid rgba(217,119,6,.45);outline-offset:2px}
+  .drop input{position:absolute;width:1px;height:1px;opacity:0}
+  .drop svg{width:30px;height:30px;color:var(--green);margin-bottom:4px}
+  .drop b{display:block;color:var(--ink)}
+  .drop small{font-size:12.5px}
+  .drop .st{font-size:13px;margin-top:6px}
+  .drop.ok{border-style:solid;border-color:var(--green2);background:var(--mint)}
+  .drop.ok .st{color:var(--greenink);font-weight:600}
+  .drop.err{border-style:solid;border-color:var(--red);background:var(--redbg)}
+  .drop.err .st{color:var(--red);font-weight:500}
+  .drop .x{position:absolute;top:8px;right:8px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer;text-decoration:underline;padding:4px}
+  .req{display:inline-block;font-size:11.5px;font-weight:600;border-radius:999px;padding:1px 8px;margin-top:2px}
+  .req.o{background:var(--amberbg);color:var(--amberink)}.req.f{background:var(--mistbg);color:var(--mist)}
+  details.cols{margin-top:14px;font-size:13.5px;color:var(--muted)}
+  details.cols summary{cursor:pointer;color:var(--green);font-weight:500}
+  details.cols code{background:var(--soft);border-radius:4px;padding:1px 5px;font-size:12.5px;color:var(--ink)}
+  .big{font-size:54px;font-weight:800;color:#B45309;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums}
+  .big.ok{color:var(--greenink)}
+  .kpi{font-size:30px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .muted{color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  #tbl{font-size:14px}
+  #tbl thead th{background:var(--soft);font-size:12px;font-weight:600;color:var(--muted);padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+  #tbl thead th:first-child{border-top-left-radius:13px}#tbl thead th:last-child{border-top-right-radius:13px}
+  #tbl td{padding:11px 14px;border-bottom:1px solid #EFECE5}
+  #tbl tbody tr:last-child td{border-bottom:0}
+  #tbl .cl b{display:block;font-weight:600;font-size:14px;color:var(--ink);white-space:nowrap}
+  #tbl .cl span,#tbl .sub{display:block;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  #tbl .amt{font-weight:600}
+  #tbl .zero{color:#B8B3A7}
+  #tbl .late{color:#B45309}
+  .estado{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;white-space:nowrap;color:var(--ink)}
+  .estado::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--amber);flex:none}
+  .estado.wait{color:var(--muted);font-weight:500}.estado.wait::before{background:transparent;border:2px solid #B8B3A7;width:6px;height:6px}
+  .estado.ret::before{background:var(--green)}
+  .tblwrap{padding:0;overflow:hidden}
+  th{text-align:left;font-size:12px;font-weight:600;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line)}
+  td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+  .card.hero td{border-color:rgba(250,249,246,.12)}
+  tr.row{cursor:pointer}tr.row:hover{background:var(--soft)}tr.sel{background:#F4F8F5!important;box-shadow:inset 3px 0 0 var(--green)}
+  .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+  .p-go{background:var(--redbg);color:var(--red)}.p-wait{background:var(--amberbg);color:var(--amberink)}.p-ret{background:var(--mistbg);color:#334155}
+  .quote{border-left:4px solid var(--green);background:var(--mint);padding:10px 14px;border-radius:0 10px 10px 0;font-style:italic;color:#12392C}
+  .tone button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;margin-right:6px}
+  .tone button.on{background:var(--green);color:#FAF9F6;border-color:var(--green);font-weight:600}
+  .msg{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:14px 16px;white-space:pre-wrap}
+  pre.payload{background:var(--slate);color:#9FE0BE;border-radius:10px;padding:12px 14px;font-size:12.5px;overflow:auto;margin:6px 0 0}
+  .chat{background:#EFEBE2;border-radius:14px;padding:14px;min-height:250px;display:flex;flex-direction:column;gap:8px}
+  .b{max-width:82%;padding:8px 11px;border-radius:10px;font-size:13.5px;box-shadow:0 1px 1px rgba(15,23,42,.08)}
+  .b.out{align-self:flex-end;background:var(--green);color:#FAF9F6}.b.in{align-self:flex-start;background:#fff}
+  .b small{display:block;color:var(--muted);font-size:11px;margin-top:3px;text-align:right}
+  .b.out small{color:#B9DECB}
+  .chip{display:inline-block;background:var(--card);border:1px dashed var(--amber);color:var(--amberink);border-radius:999px;padding:4px 11px;font-size:12.5px;margin:4px 6px 0 0}
+  .bar{height:18px;border-radius:9px;background:var(--soft);overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--green2);transition:width .5s}
+  .bar i.neg{background:var(--red)}
+  .scen button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 14px;font:inherit;cursor:pointer;text-align:left}
+  .scen button.on{border-color:var(--green);background:var(--mint);box-shadow:inset 3px 0 0 var(--green)}
+  .scen button b{display:block}
+  .scen button small{color:var(--muted)}
+  .ok-t{color:var(--greenink);font-weight:700}.bad-t{color:var(--red);font-weight:700}
+  .tag-m{background:var(--mint);color:var(--greenink);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700}
+  .tag-p{background:var(--amberbg);color:var(--amberink);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700}
+  .note{font-size:13px;color:var(--muted)}
+  label.chk{display:flex;gap:8px;align-items:flex-start;padding:6px 0}
+  .strip{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .warn{background:var(--amberbg);border:1px solid #F1D3A1;border-radius:10px;padding:10px 14px;font-size:13.5px}
+  .how{display:flex;align-items:flex-start;gap:18px;margin-top:28px;padding-top:22px;border-top:1px solid var(--line)}
+  .how-item{flex:1;display:flex;gap:12px;align-items:flex-start;min-width:0}
+  .how-item b{display:block;font-size:14.5px;margin-bottom:2px}
+  .how-item p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.45}
+  .how-ico{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center}
+  .how-ico svg{width:20px;height:20px}
+  .how-ico.c1{background:var(--mint);color:var(--green)}
+  .how-ico.c2{background:var(--amberbg);color:var(--amber)}
+  .how-ico.c3{background:var(--slate);color:#FAF9F6}
+  .how-arrow{flex:none;width:28px;height:2px;background:#D3CEC2;margin-top:19px;position:relative}
+  .how-arrow::after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left-color:#D3CEC2;border-right:0}
+  @media(max-width:820px){.how{flex-direction:column;gap:14px}.how-arrow{display:none}}
+  @media(max-width:820px){header{padding-left:16px;padding-right:16px}main{padding:20px 16px 48px}.g2,.g3,.grid[style*="grid-template-columns"]{grid-template-columns:1fr!important}.g4{grid-template-columns:1fr 1fr}header .badge{margin-left:0}.big{font-size:44px}#tbl{display:block;overflow-x:auto}}
+  @media(max-width:420px){.g4{grid-template-columns:1fr}}
+</style>
+
+
+</head>
+<body>
+<header>
+  <div class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 426.6 104" role="img" aria-label="SherlockCobros" xmlns:c2pa="http://c2pa.org/manifest"><title>SherlockCobros</title><g transform="translate(16 16)"><g transform="translate(0 4) scale(1.0)">
+  <line x1="38.6" y1="38.6" x2="54" y2="54" stroke="#D97706" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="26" cy="26" r="17" fill="none" stroke="#FAF9F6" stroke-width="6"/>
+  <path d="M30.296875 23.5263671875H24.646484375C25.18359375 21.5712890625 26.408203125 20.6796875 28.041015625 20.6796875C29.4267578125 20.6796875 30.4365234375 21.3349609375 31.11328125 21.818359375L32.31640625 19.2509765625C31.15625 18.3056640625 29.716796875 17.779296875 28.041015625 17.779296875C24.689453125 17.779296875 22.1435546875 19.8740234375 21.359375 23.5263671875H19.7373046875L19.103515625 25.212890625H21.1337890625C21.1123046875 25.470703125 21.1123046875 25.7392578125 21.1123046875 26.0185546875C21.1123046875 26.2763671875 21.1123046875 26.5341796875 21.1337890625 26.78125H19.7373046875L19.103515625 28.5107421875H21.359375C22.1435546875 32.1416015625 24.689453125 34.21484375 28.041015625 34.21484375C29.65234375 34.21484375 31.134765625 33.7421875 32.2626953125 32.7861328125L31.048828125 30.21875C30.4365234375 30.6806640625 29.4267578125 31.3359375 28.041015625 31.3359375C26.408203125 31.3359375 25.18359375 30.455078125 24.646484375 28.5107421875H27.9873046875L28.814453125 26.78125H24.3779296875C24.3671875 26.5341796875 24.3564453125 26.287109375 24.3564453125 26.0185546875C24.3564453125 25.7392578125 24.3671875 25.470703125 24.3779296875 25.212890625H29.5341796875Z" fill="#D97706"/>
+</g><path d="M86.501953125 48.515625C94.38671875 48.515625 99.19921875 44.712890625 99.19921875 38.546875C99.19921875 33.734375 96.169921875 30.919921875 89.337890625 29.48046875L86.265625 28.814453125C82.333984375 27.955078125 80.744140625 26.859375 80.744140625 24.8828125C80.744140625 22.541015625 83.04296875 20.908203125 86.30859375 20.908203125C89.74609375 20.908203125 92.001953125 22.77734375 92.23828125 25.806640625H98.42578125C98.232421875 19.361328125 93.65625 15.47265625 86.287109375 15.47265625C79.00390625 15.47265625 74.126953125 19.3828125 74.126953125 25.205078125C74.126953125 29.78125 77.19921875 32.724609375 83.537109375 34.099609375L86.91015625 34.830078125C90.970703125 35.7109375 92.646484375 36.9140625 92.646484375 38.9765625C92.646484375 41.46875 90.21875 43.080078125 86.544921875 43.080078125C82.44140625 43.080078125 79.970703125 41.017578125 79.884765625 37.494140625H73.50390625C73.50390625 44.455078125 78.294921875 48.515625 86.501953125 48.515625Z M108.395390625 35.388671875C108.395390625 31.865234375 110.2215625 30.296875 112.84265625 30.296875C115.485234375 30.296875 117.010625 31.908203125 117.010625 34.958984375V48.0H123.32703125V33.798828125C123.32703125 28.0625 120.211796875 24.83984375 115.3778125 24.83984375C112.176640625 24.83984375 109.92078125 26.236328125 108.395390625 28.728515625V15.98828125H102.0575V48.0H108.395390625Z M137.292734375 48.515625C142.792734375 48.515625 147.175546875 45.37890625 148.0134375 40.8671875H142.234140625C141.6540625 42.62890625 139.956796875 43.767578125 137.48609375 43.767578125C134.156015625 43.767578125 132.222421875 41.59765625 132.115 38.24609375H148.249765625V36.548828125C148.249765625 29.630859375 143.75953125 24.796875 137.077890625 24.796875C130.568125 24.796875 125.94898437500001 29.759765625 125.94898437500001 36.677734375C125.94898437500001 43.57421875 130.417734375 48.515625 137.292734375 48.515625ZM132.15796875 34.20703125C132.50171875 31.37109375 134.370859375 29.609375 137.206796875 29.609375C140.06421875 29.609375 141.95484375 31.37109375 142.277109375 34.20703125Z M150.764296875 48.0H157.1021875V35.7109375C157.1021875 32.294921875 159.014296875 30.490234375 161.61390625 30.490234375C162.688125 30.490234375 163.869765625 30.576171875 164.342421875 30.59765625V25.205078125C163.826796875 25.18359375 163.20375 25.162109375 162.47328125 25.162109375C159.486953125 25.162109375 157.768203125 26.451171875 156.9303125 29.1796875H156.865859375V25.3125H150.764296875Z M172.63625000000002 15.98828125H166.29835937500002V48.0H172.63625000000002Z M186.75234375000002 48.515625C193.64882812500002 48.515625 198.28945312500002 43.7890625 198.28945312500002 36.677734375C198.28945312500002 29.56640625 193.64882812500002 24.796875 186.75234375000002 24.796875C179.87734375000002 24.796875 175.23671875000002 29.56640625 175.23671875000002 36.677734375C175.23671875000002 43.7890625 179.87734375000002 48.515625 186.75234375000002 48.515625ZM186.75234375000002 43.380859375C183.68007812500002 43.380859375 181.61757812500002 40.888671875 181.61757812500002 36.677734375C181.61757812500002 32.4453125 183.70156250000002 29.931640625 186.75234375000002 29.931640625C189.82460937500002 29.931640625 191.90859375000002 32.4453125 191.90859375000002 36.677734375C191.90859375000002 40.888671875 189.84609375000002 43.380859375 186.75234375000002 43.380859375Z M211.28835937500003 48.515625C217.32546875000003 48.515625 221.66531250000003 44.712890625 221.94460937500003 39.470703125H215.77859375000003C215.37039062500003 41.85546875 213.93093750000003 43.40234375 211.37429687500003 43.40234375C208.19460937500003 43.40234375 206.28250000000003 40.802734375 206.28250000000003 36.677734375C206.28250000000003 32.53125 208.17312500000003 29.91015625 211.37429687500003 29.91015625C213.90945312500003 29.91015625 215.49929687500003 31.478515625 215.82156250000003 33.798828125H221.94460937500003C221.53640625000003 28.513671875 217.26101562500003 24.796875 211.28835937500003 24.796875C204.47781250000003 24.796875 199.90164062500003 29.65234375 199.90164062500003 36.677734375C199.90164062500003 43.703125 204.45632812500003 48.515625 211.28835937500003 48.515625Z M224.43765625000003 48.0H230.77554687500003V40.802734375L232.60171875000003 38.783203125L239.28335937500003 48.0H246.69546875000003L237.34976562500003 35.15234375L246.22281250000003 25.3125H238.78921875000003L230.84000000000003 33.9921875H230.77554687500003V15.98828125H224.43765625000003Z" fill="#FAF9F6"/><path d="M262.98062500000003 48.515625C270.47867187500003 48.515625 276.06460937500003 43.896484375 277.07437500000003 36.763671875H270.41421875000003C269.59781250000003 40.5234375 266.84781250000003 42.671875 263.06656250000003 42.671875C257.60953125000003 42.671875 254.42984375000003 38.525390625 254.42984375000003 32.015625C254.42984375000003 25.462890625 257.63101562500003 21.31640625 263.06656250000003 21.31640625C266.86929687500003 21.31640625 269.64078125000003 23.486328125 270.39273437500003 27.267578125H277.07437500000003C276.06460937500003 20.11328125 270.47867187500003 15.47265625 262.98062500000003 15.47265625C254.17203125000003 15.47265625 247.76968750000003 21.7890625 247.76968750000003 32.015625C247.76968750000003 42.177734375 254.19351562500003 48.515625 262.98062500000003 48.515625Z M290.24515625000004 48.515625C297.14164062500004 48.515625 301.78226562500004 43.7890625 301.78226562500004 36.677734375C301.78226562500004 29.56640625 297.14164062500004 24.796875 290.24515625000004 24.796875C283.37015625000004 24.796875 278.72953125000004 29.56640625 278.72953125000004 36.677734375C278.72953125000004 43.7890625 283.37015625000004 48.515625 290.24515625000004 48.515625ZM290.24515625000004 43.380859375C287.17289062500004 43.380859375 285.11039062500004 40.888671875 285.11039062500004 36.677734375C285.11039062500004 32.4453125 287.19437500000004 29.931640625 290.24515625000004 29.931640625C293.31742187500004 29.931640625 295.40140625000004 32.4453125 295.40140625000004 36.677734375C295.40140625000004 40.888671875 293.33890625000004 43.380859375 290.24515625000004 43.380859375Z M317.38078125000004 48.47265625C323.31046875000004 48.47265625 327.19914062500004 43.74609375 327.19914062500004 36.634765625C327.19914062500004 29.673828125 323.22453125000004 24.83984375 317.42375000000004 24.83984375C314.48039062500004 24.83984375 312.20304687500004 26.0 310.74210937500004 28.44921875H310.72062500000004V15.98828125H304.38273437500004V48.0H310.63468750000004V44.51953125H310.65617187500004C311.96671875000004 47.162109375 314.39445312500004 48.47265625 317.38078125000004 48.47265625ZM315.74796875000004 43.31640625C312.54679687500004 43.31640625 310.41984375000004 40.6953125 310.41984375000004 36.634765625C310.41984375000004 32.595703125 312.54679687500004 29.953125 315.74796875000004 29.953125C318.82023437500004 29.953125 320.81828125000004 32.380859375 320.81828125000004 36.634765625C320.81828125000004 40.888671875 318.82023437500004 43.31640625 315.74796875000004 43.31640625Z M329.79960937500005 48.0H336.13750000000005V35.7109375C336.13750000000005 32.294921875 338.04960937500005 30.490234375 340.64921875000005 30.490234375C341.72343750000005 30.490234375 342.90507812500005 30.576171875 343.37773437500005 30.59765625V25.205078125C342.86210937500005 25.18359375 342.23906250000005 25.162109375 341.50859375000005 25.162109375C338.52226562500005 25.162109375 336.80351562500005 26.451171875 335.96562500000005 29.1796875H335.90117187500005V25.3125H329.79960937500005Z M355.86101562500005 48.515625C362.75750000000005 48.515625 367.39812500000005 43.7890625 367.39812500000005 36.677734375C367.39812500000005 29.56640625 362.75750000000005 24.796875 355.86101562500005 24.796875C348.98601562500005 24.796875 344.34539062500005 29.56640625 344.34539062500005 36.677734375C344.34539062500005 43.7890625 348.98601562500005 48.515625 355.86101562500005 48.515625ZM355.86101562500005 43.380859375C352.78875000000005 43.380859375 350.72625000000005 40.888671875 350.72625000000005 36.677734375C350.72625000000005 32.4453125 352.81023437500005 29.931640625 355.86101562500005 29.931640625C358.93328125000005 29.931640625 361.01726562500005 32.4453125 361.01726562500005 36.677734375C361.01726562500005 40.888671875 358.95476562500005 43.380859375 355.86101562500005 43.380859375Z M379.43023437500005 48.55859375C385.35992187500005 48.55859375 389.48492187500005 45.59375 389.48492187500005 41.060546875C389.48492187500005 37.73046875 387.37945312500005 35.75390625 382.80328125000005 34.8515625L378.50640625000005 34.013671875C376.76617187500005 33.6484375 375.75640625000005 32.896484375 375.75640625000005 31.736328125C375.75640625000005 30.3828125 377.06695312500005 29.330078125 379.23687500000005 29.330078125C381.47125000000005 29.330078125 383.01812500000005 30.68359375 383.06109375000005 32.509765625H388.92632812500005C388.79742187500005 27.783203125 384.93023437500005 24.83984375 379.06500000000005 24.83984375C373.15679687500005 24.83984375 369.44000000000005 27.67578125 369.44000000000005 31.97265625C369.44000000000005 35.49609375 371.78179687500005 37.73046875 376.18609375000005 38.58984375L380.16070312500005 39.36328125C382.00835937500005 39.728515625 383.10406250000005 40.4375 383.10406250000005 41.640625C383.10406250000005 43.037109375 381.66460937500005 44.025390625 379.32281250000005 44.025390625C376.85210937500005 44.025390625 375.39117187500005 42.84375 375.15484375000005 40.8671875H368.92437500000005C369.31109375000005 45.744140625 373.54351562500005 48.55859375 379.43023437500005 48.55859375Z" fill="#D97706"/></g><metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTplZGY5OGZjOS0yNzI3LTQ1ODUtOWNmNi1kYzg1ZTIyYWJmYWUAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaFZhLzxkC6FeztdwTgQ8emAAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDoxOGI1YjI5Mi0zNzQ2LTRhOTgtODAwNC0wNTcwOTFhMTljOGJscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNojE3MgUvJniNu+ac22hfNpQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggNoFVY5QY/eJsFH/SFzBSVlbdhX92Xj9QHcSjzKEkPVikZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaMm2T6Z2g2R7C81Ome6hhFIAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIEzqbFrHFU03sjtretph0owst82iG+NiuGuHRGstj5z9ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSwtZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmVkZjk4ZmM5LTI3MjctNDU4NS05Y2Y2LWRjODVlMjJhYmZhZS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjU3OTEwNzc3LWYxZjItNDZlMy05NTk0LTBlNTc1MzZhNDI2Y3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCA2gVVjlBj94mwUf9IXMFJWVt2Ff3ZeP1AdxKPMoSQ9WKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggW6BFSRVCWZm59EzP+LEX/llKkF2j7bUZvcL4r/8NJVOiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggUbVnbzJpCU1yzZTXpQLvLbatUnHi66gFUcit0m4n2BB0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQMu39l7Gv9C50Sw4R4oHt/XBZMgNbaaOm7/AanEwZKIqIMGG5u5MDNf2FHdgWluU0k6hd22bctbLW2V328kHDqs=</c2pa:manifest></metadata></svg></div>
+  <div class="sub">Tu plan de caja a partir de tu Excel, tu banco y tus contratos</div>
+  <div class="badge">Prototipo con datos sintéticos</div>
+</header>
+<nav aria-label="Pasos"><div class="steps" id="nav"></div></nav>
+<main>
+
+<section class="view" id="v0">
+  <h1>1 · Sube tus documentos</h1>
+  <p class="lead">Arrastra cada archivo a su casilla o pulsa para elegirlo. Se leen aquí, en tu navegador: en esta demo no se envían a ningún servidor.</p>
+  <div class="grid g4" id="drops">
+    <label class="drop" data-k="fac"><input type="file" accept=".csv,.xlsx,.xls,.txt">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>
+      <b>Facturas emitidas</b><small>Excel o CSV</small><span class="req o">Obligatorio</span><span class="st">Arrastra aquí o pulsa</span></label>
+    <label class="drop" data-k="ext"><input type="file" accept=".csv,.xlsx,.xls,.txt">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18"/></svg>
+      <b>Extracto del banco</b><small>CSV o Excel de tu banco</small><span class="req o">Obligatorio</span><span class="st">Arrastra aquí o pulsa</span></label>
+    <label class="drop" data-k="prov"><input type="file" accept=".csv,.xlsx,.xls,.txt">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M4 9h16M8 14h4"/></svg>
+      <b>Facturas a pagar</b><small>Proveedores · Excel o CSV</small><span class="req f">Recomendado</span><span class="st">Arrastra aquí o pulsa</span></label>
+    <label class="drop" data-k="con"><input type="file" accept=".txt,.md,.pdf,.doc,.docx" multiple>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9 9h6M9 13h6M9 17h3"/><circle cx="16.5" cy="17.5" r="2"/></svg>
+      <b>Contratos de clientes</b><small>Uno o varios · texto (.txt)</small><span class="req f">Recomendado</span><span class="st">Arrastra aquí o pulsa</span></label>
+  </div>
+  <div class="strip" style="margin-top:18px">
+    <button class="btn" id="analyze" disabled>Analizar mi caja</button>
+    <span class="note" id="loadNote">Faltan las facturas emitidas y el extracto del banco.</span>
+  </div>
+  <div class="strip" style="margin-top:6px">
+    <span class="note">¿No tienes los archivos a mano?</span><button class="btn link" id="loadEx" type="button">Probar con los datos de ejemplo</button>
+  </div>
+  <details class="cols">
+    <summary>Qué columnas necesita cada archivo</summary>
+    <p><b>Facturas emitidas:</b> <code>n_factura</code>, <code>fecha_emision</code>, <code>fecha_vencimiento</code>, <code>cliente</code>, <code>nif</code>, <code>total</code>.<br>
+    <b>Extracto:</b> <code>fecha</code>, <code>concepto</code>, <code>importe</code>, <code>saldo</code>. Vale el formato de banco español (punto y coma, 1.234,56 y fechas dd/mm/aaaa).<br>
+    <b>Facturas a pagar:</b> <code>n_factura_prov</code>, <code>proveedor</code>, <code>fecha_vencimiento</code>, <code>importe</code>, <code>penalizacion_demora</code>.<br>
+    <b>Contratos:</b> el texto tal cual. En esta demo, en .txt; el producto leerá también PDF y Word.<br>
+    Nombres de columna parecidos también sirven (por ejemplo <code>Fecha operación</code>, <code>Descripción</code>, <code>Importe (EUR)</code>).</p>
+  </details>
+  <div class="how" aria-label="Cómo funciona">
+    <div class="how-item">
+      <span class="how-ico c1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></span>
+      <div><b>El código calcula</b><p>Cruza facturas y banco, fechas, intereses y caja. Exacto y repetible.</p></div>
+    </div>
+    <span class="how-arrow" aria-hidden="true"></span>
+    <div class="how-item">
+      <span class="how-ico c2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span>
+      <div><b>La IA lee los contratos</b><p>Extrae las cláusulas de pago, cita la frase literal y redacta el mensaje.</p></div>
+    </div>
+    <span class="how-arrow" aria-hidden="true"></span>
+    <div class="how-item">
+      <span class="how-ico c3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></span>
+      <div><b>Tú decides</b><p>Confirmas cada cláusula y apruebas cada mensaje. Nada se envía solo.</p></div>
+    </div>
+  </div>
+</section>
+
+
+<section class="view" id="v1">
+  <h1>2 · ¿Llegas al 28 de diciembre?</h1>
+  <p class="lead">Lo que tienes hoy menos lo que debes pagar hasta esa fecha.</p>
+  <div class="grid g2">
+    <div class="card hero">
+      <div class="muted" id="h-lbl">El 28/12 te faltan</div>
+      <div class="big" id="hueco">—</div>
+      <p class="note" style="margin-top:10px">Sin contar ningún cobro pendiente.</p>
+    </div>
+    <div class="card">
+      <h3>De dónde sale</h3>
+      <table>
+        <tr><td>Caja hoy (banco)</td><td class="num" id="c-caja"></td></tr>
+        <tr><td id="c-prov-l">Proveedores hasta el 28/12</td><td class="num" id="c-prov"></td></tr>
+        <tr><td id="c-nom-l">Nómina y Seguridad Social</td><td class="num" id="c-nom"></td></tr>
+        <tr><td><b>Resultado</b></td><td class="num"><b id="c-res"></b></td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card"><div class="muted">Facturas vencidas sin cobrar</div><div class="kpi" id="k-n"></div><div class="note" id="k-imp"></div></div>
+    <div class="card"><div class="muted">Retraso medio de lo que sí han pagado</div><div class="kpi" id="k-pmc"></div><div class="note">días después del vencimiento (calculado sobre vuestro extracto)</div></div>
+    <div class="card"><div class="muted">Pueden reclamarse hoy por contrato</div><div class="kpi" id="k-rec"></div><div class="note" id="k-rec2"></div></div>
+  </div>
+  <div class="strip" style="margin-top:18px"><button class="btn" data-go="2">Ver qué reclamar primero</button></div>
+</section>
+
+<section class="view" id="v2">
+  <h1>3 · Qué reclamar, y qué todavía no</h1>
+  <p class="lead">El vencimiento que cuenta es el del contrato, no el de la factura. Pulsa una fila para ver la cláusula.</p>
+  <div class="strip" style="margin-bottom:10px">
+    <label class="chk"><input type="checkbox" id="ignoreContract"> <span>Ver cómo quedaría <b>ignorando los contratos</b> (como una herramienta que solo mira la fecha de la factura)</span></label>
+  </div>
+  <div class="grid" style="grid-template-columns:1.9fr 1fr">
+    <div class="card tblwrap">
+      <table id="tbl"><thead><tr><th>Cliente y factura</th><th class="num">Pendiente</th><th>Vencimiento</th><th class="num">Interés</th><th>Estado</th></tr></thead><tbody></tbody></table>
+    </div>
+    <div class="card" id="detail"><h3>Detalle</h3><p class="muted">Selecciona una factura.</p></div>
+  </div>
+</section>
+
+<section class="view" id="v3">
+  <h1>4 · El mensaje, a medida de la cláusula</h1>
+  <p class="lead">La IA redacta, el código pone los números. Tú decides si se envía.</p>
+  <div class="grid g2">
+    <div>
+      <div class="card">
+        <h3>Factura</h3>
+        <select id="msgInv" style="font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);width:100%;background:var(--card2);color:var(--ink)"></select>
+        <div class="tone" style="margin-top:12px"><span class="muted">Tono: </span>
+          <button data-t="cercano">Cercano</button><button data-t="firme" class="on">Firme</button><button data-t="ultimo">Último aviso</button></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3>Lo que ve la IA <span class="tag-m">sin nombres ni NIF</span></h3>
+        <pre class="payload" id="payload"></pre>
+        <p class="note" style="margin:8px 0 0">El nombre y el NIF se sustituyen por un código antes de salir de tu ordenador y se vuelven a poner al recibir el texto.</p>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h3>Borrador <span class="tag-p">pendiente de tu aprobación</span></h3>
+        <div class="msg" id="draft"></div>
+        <div class="strip" style="margin-top:12px"><button class="btn" id="approve">Aprobar y enviar (simulado)</button><span class="note" id="apNote"></span></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3>Conversación simulada</h3>
+        <div class="chat" id="chat"><span class="note">Aún no has enviado ningún mensaje.</span></div>
+        <div id="suggest"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v4">
+  <h1>5 · El plan que cierra el hueco</h1>
+  <p class="lead">No prometemos cobrar: te enseñamos cuánto entra en cada escenario y qué te queda por resolver.</p>
+  <div class="grid" style="grid-template-columns:1fr 1.2fr">
+    <div class="card">
+      <h3>¿Cuánto cobras antes del 28/12?</h3>
+      <div class="scen grid" id="scen"></div>
+      <p class="note" style="margin-top:10px">Los porcentajes de los escenarios prudente y de estrés son supuestos de prueba, no datos medidos.</p>
+    </div>
+    <div class="card">
+      <div class="muted">Caja prevista el 28/12</div>
+      <div class="big" id="pcaja">—</div>
+      <div class="bar" style="margin:12px 0"><i id="pbar" style="width:0"></i></div>
+      <table>
+        <tr><td>Hueco inicial</td><td class="num" id="p-h"></td></tr>
+        <tr><td>Cobros del escenario</td><td class="num" id="p-c"></td></tr>
+        <tr><td>Pagos que decides aplazar</td><td class="num" id="p-a"></td></tr>
+        <tr><td><b>Caja el 28/12</b></td><td class="num"><b id="p-r"></b></td></tr>
+      </table>
+      <div id="verdict" style="margin-top:10px"></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>Pagos que podrías negociar (solo los de menor coste de demora)</h3>
+    <div id="aplaz"></div>
+    <p class="note">No aconsejamos pagar fuera de plazo. Esto es lo que costaría aplazar cada pago y la decisión es tuya; lo normal es pactar el aplazamiento con el proveedor antes de la fecha.</p>
+  </div>
+  <div class="card claim" style="margin-top:16px">
+    <div class="strip"><div><div class="muted">Reclamado hoy desde esta pantalla</div><div class="kpi ok-t" id="claimed">0,00 €</div></div>
+    <div class="note" style="margin-left:14px">Se suma cada vez que apruebas un mensaje en el paso 4.</div></div>
+  </div>
+  <div class="card warn" style="margin-top:16px"><b>Lo que no garantizamos:</b> que un cliente pague. Garantizamos que sabrás cuánto te falta, a quién reclamar con base en su contrato y qué opciones te quedan si no pagan. La decisión final y la revisión del texto legal son tuyas.</div>
+</section>
+
+
+</main>
+
+<script>
+let R = null;
+/* ===== Motor (mismo cálculo que motor_referencia.py, en el navegador) ===== */
+const HOY = '2026-12-02', FECHA_NECESIDAD = '2026-12-28', TIPO_LEGAL = 10.40, COSTE_COBRO = 40;
+const r2 = x => +(+x).toFixed(2);  /* redondeo como Python: sobre el valor binario exacto */
+const dnum = s => Date.UTC(+s.slice(0,4), +s.slice(5,7)-1, +s.slice(8,10)) / 864e5;
+const addDays = (s, n) => new Date((dnum(s)+n)*864e5).toISOString().slice(0,10);
+const normH = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\(.*?\)/g,'').trim().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+const fold = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g,'');
+const normC = s => fold(s).toUpperCase().replace(/\./g,'').replace(/[^A-Z0-9 ]/g,'');
+function parseNum(v){
+  if(typeof v==='number') return v;
+  let s = String(v??'').trim().replace(/[€\s]/g,'');
+  if(s==='') return NaN;
+  if(/,\d{1,2}$/.test(s)) s = s.replace(/\./g,'').replace(',','.');
+  else s = s.replace(/,/g,'');
+  return parseFloat(s);
+}
+function parseDate(v){
+  if(v instanceof Date) return v.toISOString().slice(0,10);
+  const s = String(v??'').trim();
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return m[0];
+  m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);
+  if(m){ const y = m[3].length===2 ? '20'+m[3] : m[3]; return `${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`; }
+  return null;
+}
+function parseCSV(text){
+  text = text.replace(/^﻿/,'');
+  const first = text.split(/\r?\n/)[0];
+  const sep = (first.split(';').length > first.split(',').length) ? ';' : (first.includes('\t') ? '\t' : ',');
+  const rows = []; let row = [], cell = '', q = false;
+  for(let i=0;i<text.length;i++){
+    const ch = text[i];
+    if(q){ if(ch==='"'){ if(text[i+1]==='"'){cell+='"';i++;} else q=false; } else cell+=ch; }
+    else if(ch==='"') q=true;
+    else if(ch===sep){ row.push(cell); cell=''; }
+    else if(ch==='\n'||ch==='\r'){ if(ch==='\r'&&text[i+1]==='\n') i++; row.push(cell); cell=''; if(row.some(c=>c.trim()!=='')) rows.push(row); row=[]; }
+    else cell+=ch;
+  }
+  row.push(cell); if(row.some(c=>c.trim()!=='')) rows.push(row);
+  const head = rows.shift().map(normH);
+  return rows.map(r => Object.fromEntries(head.map((h,i)=>[h, (r[i]??'').trim()])));
+}
+function pick(row, names){ for(const n of names) if(row[n]!==undefined && row[n]!=='') return row[n]; return undefined; }
+const COLS = {
+  fac: {n:['n_factura','numero_factura','num_factura','factura','numero','n'], emision:['fecha_emision','fecha_factura','fecha','emision'],
+        venc:['fecha_vencimiento','vencimiento','vence'], cliente:['cliente','razon_social','nombre_cliente'], nif:['nif','cif','nif_cliente','cif_cliente'], total:['total','importe_total','total_factura','importe']},
+  ext: {fecha:['fecha','fecha_operacion','fecha_valor'], desc:['concepto','descripcion','detalle','movimiento'], imp:['importe','cantidad','importe_eur'], saldo:['saldo','saldo_eur']},
+  prov:{n:['n_factura_prov','n_factura','numero','factura'], prov:['proveedor','nombre','razon_social'], venc:['fecha_vencimiento','vencimiento'], imp:['importe','total','importe_total'],
+        pen:['penalizacion_demora','penalizacion','recargo'], rel:['relacion','tipo']}
+};
+function readTable(kind, rows){
+  const C = COLS[kind], out = [], miss = new Set();
+  rows.forEach(r=>{
+    const o = {}; for(const k in C){ o[k] = pick(r, C[k]); }
+    out.push(o);
+  });
+  const req = {fac:['n','emision','venc','cliente','total'], ext:['fecha','desc','imp'], prov:['n','prov','venc','imp']}[kind];
+  if(out.length) req.forEach(k=>{ if(out.every(o=>o[k]===undefined)) miss.add(k); });
+  return {rows:out, miss:[...miss]};
+}
+const LABEL = {n:'número de factura', emision:'fecha de emisión', venc:'fecha de vencimiento', cliente:'cliente', total:'total', fecha:'fecha', desc:'concepto', imp:'importe', prov:'proveedor'};
+
+/* "IA" de la demo: lee el texto del contrato y saca plazo, desde cuándo cuenta, interés, retención y la frase literal.
+   En el producto lo hace el modelo de lenguaje; aquí son reglas, para que la demo funcione sin conexión. */
+const NUMW = {uno:1,dos:2,tres:3,cuatro:4,cinco:5,diez:10,quince:15,veinte:20,treinta:30,cuarenta:40,cincuenta:50,sesenta:60,noventa:90,ciento:100};
+function extractContract(text, clientNames){
+  const t = fold(text), T = normC(text);
+  const cliente = clientNames.filter(c => T.includes(normC(c).replace(/\s+(SL|SA|SLU|SC)$/,''))).sort((a,b)=>b.length-a.length)[0];
+  if(!cliente) return null;
+  const sents = t.replace(/^[ \t]*\d+(\.\d+)+\.[ \t]*/gm,"").split(/(?<=[.:])\s+(?=[A-Z0-9(])|\n+/).map(s=>s.trim()).filter(Boolean);
+  const pagoS = sents.find(s=>/(abonar|pago|pagar)/i.test(s) && /\d+\)?\s*dias/i.test(s));
+  let plazo = 30, desde = 'emision';
+  if(pagoS){ plazo = +pagoS.match(/(\d+)\)?\s*dias/i)[1]; if(/conformidad/i.test(pagoS)) desde = 'conformidad'; }
+  const intS = sents.find(s=>/interes de demora/i.test(s) && /%\)?\s*anual/i.test(s));
+  const interes = intS ? parseFloat(intS.match(/(\d+(?:[.,]\d+)?)\s*%\)?\s*anual/i)[1].replace(',','.')) : null;
+  const retS = sents.find(s=>/retendra/i.test(s) && /%/.test(s));
+  const retencion = retS ? parseFloat(retS.match(/(\d+(?:[.,]\d+)?)\s*%/)[1].replace(',','.'))/100 : 0;
+  const conformidad = {};
+  for(const m of t.matchAll(/factura\s+([A-Z0-9][\w\/-]*\d)[^\n]*?conformidad[^\n]*?(\d{1,2})\/(\d{1,2})\/(\d{4})/gi)) conformidad[m[1]] = `${m[4]}-${m[3].padStart(2,'0')}-${m[2].padStart(2,'0')}`;
+  const indS = intS ? sents[sents.indexOf(intS)+1] : null;
+  let cita = intS ? intS + (indS && /indemnizacion|costes de cobro/i.test(indS) ? ' ' + indS : '') : retS || pagoS || null;
+  const empresa = (fold(text).match(/Entre\s+(.+?)\s*\(el Contratista\)/i)||fold(text).match(/Proveedor:\s*([^.\n]+?(?:SL|SA|SLU))/i)||[])[1];
+  return {cliente, plazo, desde, interes, retencion, cita: cita ? cita.replace(/^\d+(\.\d+)*\.\s*/,'') : null, conformidad, empresa};
+}
+
+function runEngine(D){
+  const facturas = {}, orden = [];
+  D.fac.forEach(r=>{ const n=String(r.n).trim(); orden.push(n);
+    facturas[n] = {n, emision:parseDate(r.emision), venc:parseDate(r.venc), cliente:String(r.cliente).trim(), nif:String(r.nif??'').trim(), total:parseNum(r.total)}; });
+  const extracto = D.ext.map(r=>({fecha:parseDate(r.fecha), desc:String(r.desc), imp:parseNum(r.imp), saldo:parseNum(r.saldo)}));
+  const proveedores = D.prov.map(r=>({n:String(r.n), prov:String(r.prov), venc:parseDate(r.venc), imp:parseNum(r.imp), pen:String(r.pen??'interes legal'), rel:String(r.rel??'')}));
+  const pagado = {}, fecha_pago = {}, regla = {};
+  const P = n => pagado[n]||0, inc = k => regla[k]=(regla[k]||0)+1;
+  const nums = orden.slice().sort((a,b)=>b.length-a.length);
+  for(const m of extracto.filter(x=>x.imp>0 && !/DEVOLUCION/i.test(fold(x.desc)))){
+    const found = nums.filter(n=>m.desc.includes(n));
+    if(found.length){
+      if(found.length===1){ pagado[found[0]]=P(found[0])+m.imp; fecha_pago[found[0]]=m.fecha; inc('numero'); }
+      else { found.forEach(n=>{ pagado[n]=P(n)+facturas[n].total; fecha_pago[n]=m.fecha; }); inc('combinado'); }
+      continue;
+    }
+    const abiertas = orden.map(n=>facturas[n]).filter(f=>f.emision<=m.fecha && f.total-P(f.n)>0.01);
+    let cand = abiertas.filter(f=>Math.abs((f.total-P(f.n))-m.imp)<0.01 && normC(m.desc).includes(normC(f.cliente).slice(0,18)));
+    if(cand.length) inc('cliente+importe');
+    else { cand = abiertas.filter(f=>Math.abs((f.total-P(f.n))-m.imp)<0.01); if(cand.length===1) inc('importe_unico'); else cand=[]; }
+    if(cand.length){ const f = cand.slice().sort((a,b)=>a.venc<b.venc?-1:a.venc>b.venc?1:0)[0]; pagado[f.n]=P(f.n)+m.imp; fecha_pago[f.n]=m.fecha; }
+    else inc('sin_casar');
+  }
+  const pendiente = {}; orden.forEach(n=>pendiente[n]=r2(facturas[n].total-P(n)));
+  const impagadas = orden.filter(n=>pendiente[n]>0.01 && facturas[n].venc<HOY);
+
+  const clientNames = [...new Set(orden.map(n=>facturas[n].cliente))];
+  const CONTRATOS = {}; let empresa = null;
+  (D.con||[]).forEach(c=>{ const x = extractContract(c.text, clientNames); if(x){ x.archivo=c.name; CONTRATOS[x.cliente]=x; empresa = empresa||x.empresa; } });
+  const vencContrato = f => { const c = CONTRATOS[f.cliente]; if(!c) return [f.venc,null];
+    if(c.desde==='conformidad'){ if(!c.conformidad[f.n]) return [f.venc,c]; return [addDays(c.conformidad[f.n],c.plazo),c]; }
+    return [addDays(f.emision,c.plazo),c]; };
+
+  const hist = {};
+  orden.forEach(n=>{ const f=facturas[n]; if(fecha_pago[n] && pendiente[n]<=0.01) (hist[f.cliente]=hist[f.cliente]||[]).push(dnum(fecha_pago[n])-dnum(f.venc)); });
+  const perfil = {}; for(const c in hist){ const v=hist[c]; perfil[c] = Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10; }
+  const sin_pagar_n = {}; impagadas.forEach(n=>{ const c=facturas[n].cliente; sin_pagar_n[c]=(sin_pagar_n[c]||0)+1; });
+
+  const cobros = impagadas.slice().sort((a,b)=>facturas[a].venc<facturas[b].venc?-1:facturas[a].venc>facturas[b].venc?1:0).map(n=>{
+    const f=facturas[n]; const [vc,c]=vencContrato(f);
+    const ret = c ? r2(f.total*c.retencion) : 0, base = r2(pendiente[n]-ret), venc = vc<HOY;
+    const dias = venc ? dnum(HOY)-dnum(vc) : 0, tipo = c&&c.interes ? c.interes : TIPO_LEGAL;
+    return {n, cliente:f.cliente, total:f.total, pendiente:pendiente[n], retencion:ret, retencion_pct:c?c.retencion:0, base, venc_factura:f.venc, venc_contrato:vc,
+      dias_vencida:dias, reclamar:venc, tipo, tipo_origen:(c&&c.interes?'pactado':'legal'), interes: venc ? r2(base*tipo/100*dias/365) : 0,
+      coste: venc?COSTE_COBRO:0, retraso_hist: perfil[f.cliente]??null, contrato:!!c, cita: c?c.cita:null};
+  });
+
+  const caja = extracto.length ? extracto[extracto.length-1].saldo : 0;
+  const provHasta = proveedores.filter(p=>p.venc<=FECHA_NECESIDAD);
+  const pagos_prov = provHasta.reduce((a,p)=>a+p.imp,0);
+  // Nómina y Seguridad Social: lo que salió el último mes por esos conceptos
+  const nomMov = extracto.filter(x=>x.imp<0 && /NOMINA|TGSS|SEGUROS SOCIALES|SEGURIDAD SOCIAL/i.test(fold(x.desc)));
+  let nomina = 0;
+  if(nomMov.length){ const mes = nomMov[nomMov.length-1].fecha.slice(0,7); nomina = r2(-nomMov.filter(x=>x.fecha.startsWith(mes)).reduce((a,x)=>a+x.imp,0)); }
+  const salidas = pagos_prov + nomina, hueco = r2(salidas-caja);
+  const escenario = u => { let tot=0; const inc=[]; cobros.forEach(c=>{ if(!c.reclamar) return; const h=c.retraso_hist; if(u===null || (h!==null && h<=u)){ tot+=c.base; inc.push(c.n);} }); return [r2(tot),inc]; };
+  const escenarios = {};
+  [['optimista',null,1],['esperado',45,1],['prudente',45,.5],['estres',45,.25]].forEach(([k,u,f])=>{ let [tot,inc]=escenario(u); tot=r2(tot*f);
+    escenarios[k]={cobros:tot, facturas:inc, factor:f, caja_28:r2(caja+tot-salidas)}; });
+  const aplazables = proveedores.filter(p=>/^interes legal$/i.test(fold(p.pen).trim()));
+
+  const allCl = [...clientNames].sort((a,b)=>a<b?-1:a>b?1:0);
+  const mapa = Object.fromEntries(allCl.map((c,i)=>[c,'CLI-'+String(i+1).padStart(2,'0')]));
+  const payload = JSON.stringify(cobros.map(c=>({id:mapa[c.cliente], n:c.n, pendiente:c.base, dias:c.dias_vencida})));
+  const fuga = [...allCl, ...orden.map(n=>facturas[n].nif).filter(Boolean)].filter(x=>payload.includes(x)).length;
+  const allH = Object.values(hist).flat();
+  const metricas = {importe_motor: r2(impagadas.reduce((a,n)=>a+pendiente[n],0)), reglas:regla, fuga_datos_personales:fuga,
+    pmc_dias: Math.round(allH.reduce((a,b)=>a+b,0)/Math.max(1,allH.length)*10)/10, total_facturas:orden.length, movimientos:extracto.length};
+  if(D.verdad){
+    const V = new Set(D.verdad.map(r=>r.n_factura)), I = new Set(impagadas);
+    const tp=[...I].filter(n=>V.has(n)).length, fp=I.size-tp, fn=[...V].filter(n=>!I.has(n)).length;
+    Object.assign(metricas,{tp,fp,fn,precision:tp+fp?tp/(tp+fp):null,recall:tp+fn?tp/(tp+fn):null,
+      importe_verdad:r2(D.verdad.reduce((a,r)=>a+parseFloat(r.importe_pendiente),0))});
+    const v = cobros.find(c=>c.n==='F2026-0043'); if(v){ metricas.interes_vega_motor=v.interes; metricas.interes_vega_esperado=r2(7967.85*0.12*23/365); }
+  }
+  return {hoy:HOY, caja, salidas, pagos_prov, n_prov:provHasta.length, nomina, hueco, tipo_legal:TIPO_LEGAL, fecha_necesidad:FECHA_NECESIDAD, cobros, escenarios,
+    aplazables, proveedores, perfil, metricas, contratos:CONTRATOS, sin_pagar_n, allClientes:allCl, empresa: empresa||'Tu empresa'};
+}
+
+/* Datos de ejemplo (sintéticos), los mismos CSV y contratos de la carpeta del proyecto */
+const SAMPLE = {"fac": "n_factura,fecha_emision,fecha_vencimiento,cliente,nif,concepto,base_imponible,iva,total\nF2026-0001,2026-06-11,2026-06-26,Panaderia Los Sauces,B80000111,Instalacion electrica local,470.00,98.70,568.70\nF2026-0002,2026-06-13,2026-07-13,Talleres Mecanicos Ibanez SL,B80000066,Instalacion electrica local,4120.00,865.20,4985.20\nF2026-0003,2026-06-14,2026-07-14,Construcciones Alba SL,B80000011,Obra menor cocina,5175.00,1086.75,6261.75\nF2026-0004,2026-06-15,2026-07-15,Talleres Mecanicos Ibanez SL,B80000066,Sustitucion cuadro electrico,1690.00,354.90,2044.90\nF2026-0005,2026-06-19,2026-08-18,Hotel Mirador Sierra SA,A80000022,Mantenimiento anual climatizacion,6740.00,1415.40,8155.40\nF2026-0006,2026-06-24,2026-07-24,Talleres Mecanicos Ibanez SL,B80000066,Obra menor cocina,3095.00,649.95,3744.95\nF2026-0007,2026-06-27,2026-08-26,Colegio San Anselmo,G80000099,Sustitucion cuadro electrico,4925.00,1034.25,5959.25\nF2026-0008,2026-06-30,2026-07-30,Promociones Vega 21 SL,B80000122,Reparacion fontaneria,5520.00,1159.20,6679.20\nF2026-0009,2026-07-03,2026-08-02,Inmobiliaria Cerrada SL,B80000077,Ampliacion red de datos,2465.00,517.65,2982.65\nF2026-0010,2026-07-03,2026-08-02,Talleres Mecanicos Ibanez SL,B80000066,Obra menor cocina,2240.00,470.40,2710.40\nF2026-0011,2026-07-05,2026-08-04,Gestoria Nunez y Asociados,B80000044,Reparacion fontaneria,1425.00,299.25,1724.25\nF2026-0012,2026-07-07,2026-08-06,Construcciones Alba SL,B80000011,Revision instalacion gas,2290.00,480.90,2770.90\nF2026-0013,2026-07-07,2026-08-06,Gestoria Nunez y Asociados,B80000044,Reparacion fontaneria,1330.00,279.30,1609.30\nF2026-0014,2026-07-07,2026-08-06,Logistica Henares SL,B80000100,Mantenimiento anual climatizacion,1180.00,247.80,1427.80\nF2026-0015,2026-07-07,2026-08-06,Restaurante La Cepa,B80000055,Reforma bano completo,1590.00,333.90,1923.90\nF2026-0016,2026-07-09,2026-08-08,Logistica Henares SL,B80000100,Ampliacion red de datos,1830.00,384.30,2214.30\nF2026-0017,2026-07-16,2026-07-31,Panaderia Los Sauces,B80000111,Obra menor cocina,735.00,154.35,889.35\nF2026-0018,2026-07-16,2026-08-15,Restaurante La Cepa,B80000055,Reforma bano completo,2070.00,434.70,2504.70\nF2026-0019,2026-07-22,2026-08-21,Clinica Vital Norte SL,B80000088,Revision instalacion gas,4475.00,939.75,5414.75\nF2026-0020,2026-07-22,2026-08-21,Clinica Vital Norte SL,B80000088,Obra menor cocina,4455.00,935.55,5390.55\nF2026-0021,2026-07-23,2026-08-22,Clinica Vital Norte SL,B80000088,Ampliacion red de datos,3780.00,793.80,4573.80\nF2026-0022,2026-07-24,2026-08-08,Panaderia Los Sauces,B80000111,Obra menor cocina,675.00,141.75,816.75\nF2026-0023,2026-07-25,2026-08-24,Comunidad Prop. Calle Olmo 12,H80000033,Revision instalacion gas,2550.00,535.50,3085.50\nF2026-0024,2026-07-29,2026-08-28,Construcciones Alba SL,B80000011,Instalacion electrica local,3325.00,698.25,4023.25\nF2026-0025,2026-07-30,2026-08-29,Gestoria Nunez y Asociados,B80000044,Reforma bano completo,1690.00,354.90,2044.90\nF2026-0026,2026-08-01,2026-08-16,Panaderia Los Sauces,B80000111,Instalacion electrica local,765.00,160.65,925.65\nF2026-0027,2026-08-05,2026-09-04,Construcciones Alba SL,B80000011,Instalacion electrica local,5335.00,1120.35,6455.35\nF2026-0028,2026-08-10,2026-09-09,Clinica Vital Norte SL,B80000088,Obra menor cocina,2335.00,490.35,2825.35\nF2026-0029,2026-08-12,2026-09-11,Logistica Henares SL,B80000100,Reforma bano completo,1615.00,339.15,1954.15\nF2026-0030,2026-08-16,2026-09-15,Inmobiliaria Cerrada SL,B80000077,Sustitucion cuadro electrico,4095.00,859.95,4954.95\nF2026-0031,2026-08-23,2026-09-22,Construcciones Alba SL,B80000011,Reforma bano completo,6885.00,1445.85,8330.85\nF2026-0032,2026-08-25,2026-10-24,Colegio San Anselmo,G80000099,Ampliacion red de datos,5200.00,1092.00,6292.00\nF2026-0033,2026-08-25,2026-09-24,Promociones Vega 21 SL,B80000122,Reforma bano completo,4595.00,964.95,5559.95\nF2026-0034,2026-09-03,2026-10-03,Logistica Henares SL,B80000100,Obra menor cocina,4090.00,858.90,4948.90\nF2026-0035,2026-09-04,2026-10-04,Logistica Henares SL,B80000100,Ampliacion red de datos,2840.00,596.40,3436.40\nF2026-0036,2026-09-05,2026-10-05,Clinica Vital Norte SL,B80000088,Obra menor cocina,3665.00,769.65,4434.65\nF2026-0037,2026-09-09,2026-11-08,Hotel Mirador Sierra SA,A80000022,Sustitucion cuadro electrico,7740.00,1625.40,9365.40\nF2026-0038,2026-09-15,2026-10-15,Construcciones Alba SL,B80000011,Mantenimiento anual climatizacion,4820.00,1012.20,5832.20\nF2026-0039,2026-09-16,2026-10-16,Restaurante La Cepa,B80000055,Instalacion electrica local,870.00,182.70,1052.70\nF2026-0040,2026-09-25,2026-11-24,Hotel Mirador Sierra SA,A80000022,Obra menor cocina,3610.00,758.10,4368.10\nF2026-0041,2026-10-05,2026-11-04,Inmobiliaria Cerrada SL,B80000077,Sustitucion cuadro electrico,6275.00,1317.75,7592.75\nF2026-0042,2026-10-08,2026-10-23,Panaderia Los Sauces,B80000111,Reparacion fontaneria,770.00,161.70,931.70\nF2026-0043,2026-10-10,2026-11-09,Promociones Vega 21 SL,B80000122,Ampliacion red de datos,6585.00,1382.85,7967.85\nF2026-0044,2026-10-13,2026-11-12,Inmobiliaria Cerrada SL,B80000077,Reforma bano completo,2870.00,602.70,3472.70\nF2026-0045,2026-10-14,2026-11-13,Restaurante La Cepa,B80000055,Ampliacion red de datos,980.00,205.80,1185.80\nF2026-0046,2026-10-24,2026-11-23,Gestoria Nunez y Asociados,B80000044,Ampliacion red de datos,1250.00,262.50,1512.50\nF2026-0047,2026-10-25,2026-11-24,Talleres Mecanicos Ibanez SL,B80000066,Revision instalacion gas,4035.00,847.35,4882.35\nF2026-0048,2026-10-26,2026-11-25,Restaurante La Cepa,B80000055,Revision instalacion gas,1090.00,228.90,1318.90\nF2026-0049,2026-10-27,2026-12-26,Colegio San Anselmo,G80000099,Obra menor cocina,3535.00,742.35,4277.35\nF2026-0050,2026-10-28,2026-11-27,Restaurante La Cepa,B80000055,Mantenimiento anual climatizacion,950.00,199.50,1149.50\nF2026-0051,2026-10-30,2026-11-29,Promociones Vega 21 SL,B80000122,Ampliacion red de datos,4065.00,853.65,4918.65\nF2026-0052,2026-11-01,2026-12-01,Comunidad Prop. Calle Olmo 12,H80000033,Instalacion luminarias LED,2650.00,556.50,3206.50\nF2026-0053,2026-11-03,2026-12-03,Comunidad Prop. Calle Olmo 12,H80000033,Instalacion luminarias LED,1545.00,324.45,1869.45\nF2026-0054,2026-11-03,2026-12-03,Comunidad Prop. Calle Olmo 12,H80000033,Revision instalacion gas,1095.00,229.95,1324.95\nF2026-0055,2026-11-03,2026-12-03,Gestoria Nunez y Asociados,B80000044,Instalacion luminarias LED,1175.00,246.75,1421.75\nF2026-0056,2026-11-13,2026-12-13,Logistica Henares SL,B80000100,Reparacion fontaneria,2805.00,589.05,3394.05\nF2026-0057,2026-11-15,2027-01-14,Hotel Mirador Sierra SA,A80000022,Instalacion luminarias LED,4690.00,984.90,5674.90\nF2026-0058,2026-11-21,2026-12-21,Comunidad Prop. Calle Olmo 12,H80000033,Mantenimiento anual climatizacion,1275.00,267.75,1542.75\n", "ext": "fecha,concepto,importe,saldo\n2026-06-01,ALQUILER LOCAL TALLER,-1850.00,81306.47\n2026-06-01,SEGURO RC Y MULTIRRIESGO,-312.40,80994.07\n2026-06-03,PAGO PROVEEDOR COMBUSTIBLES VEGA,-2786.56,78207.51\n2026-06-05,CUOTA AUTONOMO SOCIO,-294.00,77913.51\n2026-06-14,PAGO PROVEEDOR COMBUSTIBLES VEGA,-2621.83,75291.68\n2026-06-24,TRANSFERENCIA DE PANADERIA LOS SAUCES,568.70,75860.38\n2026-06-28,NOMINAS PERSONAL,-14390.00,61470.38\n2026-06-28,TGSS SEGUROS SOCIALES,-4310.00,57160.38\n2026-06-28,PAGO PROVEEDOR FONTAMADRID SL,-655.53,56504.85\n2026-07-01,ALQUILER LOCAL TALLER,-1850.00,54654.85\n2026-07-01,SEGURO RC Y MULTIRRIESGO,-312.40,54342.45\n2026-07-02,PAGO PROVEEDOR FONTAMADRID SL,-687.02,53655.43\n2026-07-05,CUOTA AUTONOMO SOCIO,-294.00,53361.43\n2026-07-05,PAGO PROVEEDOR SUMINISTROS ELECTRICOS MORA,-1816.41,51545.02\n2026-07-06,PAGO PROVEEDOR FONTAMADRID SL,-2870.02,48675.00\n2026-07-08,PAGO PROVEEDOR FONTAMADRID SL,-2745.85,45929.15\n2026-07-09,PAGO PROVEEDOR CLIMAVENT SA,-3321.75,42607.40\n2026-07-11,TRANSF. CONSTRUCCIONES ALBA SL FRA F2026-0003,6261.75,48869.15\n2026-07-13,PAGO PROVEEDOR COMBUSTIBLES VEGA,-1951.63,46917.52\n2026-07-15,PAGO PROVEEDOR FONTAMADRID SL,-1169.06,45748.46\n2026-07-16,PAGO PROVEEDOR COMBUSTIBLES VEGA,-2359.92,43388.54\n2026-07-20,AEAT IMPUESTO IVA 2T,-4830.69,38557.85\n2026-07-23,PAGO PROVEEDOR SUMINISTROS ELECTRICOS MORA,-2295.47,36262.38\n2026-07-25,PAGO PROVEEDOR SUMINISTROS ELECTRICOS MORA,-1037.18,35225.20\n2026-07-28,TRANSF. TALLERES MECANICOS IBA FRA F2026-0002,4985.20,40210.40\n2026-07-28,NOMINAS PERSONAL,-14120.00,26090.40\n2026-07-28,TGSS SEGUROS SOCIALES,-4310.00,21780.40\n2026-08-01,TRANSFERENCIA DE PANADERIA LOS SAUCES,889.35,22669.75\n2026-08-01,ALQUILER LOCAL TALLER,-1850.00,20819.75\n2026-08-01,SEGURO RC Y MULTIRRIESGO,-312.40,20507.35\n2026-08-04,ING. TRANSFERENCIA REF 386128,2770.90,23278.25\n2026-08-05,CUOTA AUTONOMO SOCIO,-294.00,22984.25\n2026-08-05,PAGO PROVEEDOR CLIMAVENT SA,-303.45,22680.80\n2026-08-06,TRANSF. PANADERIA LOS SAUCES FRA F2026-0022,816.75,23497.55\n2026-08-06,TRANSFERENCIA DE GESTORIA NUNEZ Y ASOCI,1724.25,25221.80\n2026-08-06,TRANSF. GESTORIA NUNEZ Y ASOCI FRA F2026-0013,1609.30,26831.10\n2026-08-12,ING. TRANSFERENCIA REF 929155,1427.80,28258.90\n2026-08-13,TRANSF. TALLERES MECANICOS IBA FRAS F2026-0004 Y F2026-0006,5789.85,34048.75\n2026-08-13,TRANSF. LOGISTICA HENARES SL FRA F2026-0016,2214.30,36263.05\n2026-08-15,PAGO PROVEEDOR COMBUSTIBLES VEGA,-291.01,35972.04\n2026-08-18,TRANSFERENCIA DE PANADERIA LOS SAUCES,925.65,36897.69\n2026-08-18,TRANSF. TALLERES MECANICOS IBA FRA F2026-0010,2710.40,39608.09\n2026-08-21,TRANSF. CLINICA VITAL NORTE SL FRA F2026-0019,5414.75,45022.84\n2026-08-21,TRANSF. CLINICA VITAL NORTE SL FRA F2026-0021,4573.80,49596.64\n2026-08-27,ING. TRANSFERENCIA REF 381615,2044.90,51641.54\n2026-08-28,NOMINAS PERSONAL,-14390.00,37251.54\n2026-08-28,TGSS SEGUROS SOCIALES,-4310.00,32941.54\n2026-08-29,TRANSFERENCIA DE CLINICA VITAL NORTE SL,5390.55,38332.09\n2026-09-01,ALQUILER LOCAL TALLER,-1850.00,36482.09\n2026-09-01,SEGURO RC Y MULTIRRIESGO,-312.40,36169.69\n2026-09-01,PAGO PROVEEDOR COMBUSTIBLES VEGA,-3208.41,32961.28\n2026-09-02,PAGO PROVEEDOR SUMINISTROS ELECTRICOS MORA,-840.54,32120.74\n2026-09-03,ING. TRANSFERENCIA REF 887692,4023.25,36143.99\n2026-09-05,CUOTA AUTONOMO SOCIO,-294.00,35849.99\n2026-09-06,TRANSF. CONSTRUCCIONES ALBA SL FRA F2026-0027,6455.35,42305.34\n2026-09-09,TRANSF. CLINICA VITAL NORTE SL FRA F2026-0028,2825.35,45130.69\n2026-09-12,TRANSF. INMOBILIARIA CERRADA S A CUENTA F2026-0009,1491.33,46622.02\n2026-09-14,DEVOLUCION RECIBO ENDESA,86.12,46708.14\n2026-09-17,TRANSF. LOGISTICA HENARES SL FRA F2026-0029,1954.15,48662.29\n2026-09-18,PAGO PROVEEDOR SUMINISTROS ELECTRICOS MORA,-2229.09,46433.20\n2026-09-19,ING. TRANSFERENCIA REF 135444,3085.50,49518.70\n2026-09-20,PAGO PROVEEDOR COMBUSTIBLES VEGA,-813.34,48705.36\n2026-09-27,TRANSF. HOTEL MIRADOR SIERRA S A CUENTA F2026-0005,4077.70,52783.06\n2026-09-28,NOMINAS PERSONAL,-14260.50,38522.56\n2026-09-28,TGSS SEGUROS SOCIALES,-4310.00,34212.56\n2026-10-01,ALQUILER LOCAL TALLER,-1850.00,32362.56\n2026-10-01,SEGURO RC Y MULTIRRIESGO,-312.40,32050.16\n2026-10-04,TRANSFERENCIA DE CLINICA VITAL NORTE SL,4434.65,36484.81\n2026-10-05,CUOTA AUTONOMO SOCIO,-294.00,36190.81\n2026-10-06,PAGO PROVEEDOR SUMINISTROS ELECTRICOS MORA,-2551.33,33639.48\n2026-10-08,PAGO PROVEEDOR SUMINISTROS ELECTRICOS MORA,-1649.91,31989.57\n2026-10-09,PAGO PROVEEDOR FERRETERIA CENTRAL,-3347.19,28642.38\n2026-10-11,TRANSFERENCIA DE LOGISTICA HENARES SL,4948.90,33591.28\n2026-10-12,TRANSF. LOGISTICA HENARES SL FRA F2026-0035,3436.40,37027.68\n2026-10-13,TRANSF. CONSTRUCCIONES ALBA SL FRAS F2026-0031 Y F2026-0038,14163.05,51190.73\n2026-10-20,TRANSF. COLEGIO SAN ANSELMO FRA F2026-0007,5959.25,57149.98\n2026-10-20,AEAT IMPUESTO IVA 3T,-4013.69,53136.29\n2026-10-23,ING. TRANSFERENCIA REF 793060,931.70,54067.99\n2026-10-23,TRANSFERENCIA DE PROMOCIONES VEGA 21 SL,5559.95,59627.94\n2026-10-23,PAGO PROVEEDOR FERRETERIA CENTRAL,-206.97,59420.97\n2026-10-27,PAGO PROVEEDOR FERRETERIA CENTRAL,-3375.72,56045.25\n2026-10-28,NOMINAS PERSONAL,-14260.50,41784.75\n2026-10-28,TGSS SEGUROS SOCIALES,-4310.00,37474.75\n2026-10-30,PAGO PROVEEDOR SUMINISTROS ELECTRICOS MORA,-2156.21,35318.54\n2026-11-01,TRANSF. RESTAURANTE LA CEPA FRAS F2026-0015 Y F2026-0039,2976.60,38295.14\n2026-11-01,ALQUILER LOCAL TALLER,-1850.00,36445.14\n2026-11-01,SEGURO RC Y MULTIRRIESGO,-312.40,36132.74\n2026-11-01,PAGO PROVEEDOR SUMINISTROS ELECTRICOS MORA,-2678.45,33454.29\n2026-11-03,PAGO PROVEEDOR SUMINISTROS ELECTRICOS MORA,-2830.34,30623.95\n2026-11-05,CUOTA AUTONOMO SOCIO,-294.00,30329.95\n2026-11-11,PAGO PROVEEDOR FERRETERIA CENTRAL,-1659.58,28670.37\n2026-11-15,PAGO PROVEEDOR SUMINISTROS ELECTRICOS MORA,-2999.25,25671.12\n2026-11-15,PAGO PROVEEDOR COMBUSTIBLES VEGA,-2113.97,23557.15\n2026-11-26,TRANSFERENCIA DE GESTORIA NUNEZ Y ASOCI,1512.50,25069.65\n2026-11-28,NOMINAS PERSONAL,-14390.00,10679.65\n2026-11-28,TGSS SEGUROS SOCIALES,-4310.00,6369.65\n2026-11-30,TRANSFERENCIA DE INMOBILIARIA CERRADA S,7592.75,13962.40\n2026-12-01,ALQUILER LOCAL TALLER,-1850.00,12112.40\n2026-12-01,SEGURO RC Y MULTIRRIESGO,-312.40,11800.00\n", "prov": "n_factura_prov,proveedor,fecha_emision,fecha_vencimiento,importe,penalizacion_demora,relacion\nP-2611-014,Suministros Electricos Mora,2026-11-10,2026-12-10,1480.00,interes legal,proveedor habitual\nP-2611-021,Ferreteria Central,2026-11-12,2026-12-12,820.00,interes legal,proveedor habitual\nP-2611-033,Fontamadrid SL,2026-11-15,2026-12-15,1960.00,recargo 2 % si se paga tarde,proveedor clave\nP-2611-040,Combustibles Vega,2026-11-18,2026-12-18,640.00,interes legal,proveedor habitual\nP-2611-052,Climavent SA,2026-11-22,2026-12-22,1900.00,recargo 3 % + corte de suministro,proveedor clave\n", "verdad": "n_factura,cliente,total,fecha_vencimiento,dias_vencida,estado,importe_pendiente\nF2026-0005,Hotel Mirador Sierra SA,8155.40,2026-08-18,106,parcial,4077.70\nF2026-0008,Promociones Vega 21 SL,6679.20,2026-07-30,125,pendiente,6679.20\nF2026-0009,Inmobiliaria Cerrada SL,2982.65,2026-08-02,122,parcial,1491.32\nF2026-0018,Restaurante La Cepa,2504.70,2026-08-15,109,pendiente,2504.70\nF2026-0030,Inmobiliaria Cerrada SL,4954.95,2026-09-15,78,pendiente,4954.95\nF2026-0032,Colegio San Anselmo,6292.00,2026-10-24,39,pendiente,6292.00\nF2026-0037,Hotel Mirador Sierra SA,9365.40,2026-11-08,24,pendiente,9365.40\nF2026-0040,Hotel Mirador Sierra SA,4368.10,2026-11-24,8,pendiente,4368.10\nF2026-0043,Promociones Vega 21 SL,7967.85,2026-11-09,23,pendiente,7967.85\nF2026-0044,Inmobiliaria Cerrada SL,3472.70,2026-11-12,20,pendiente,3472.70\nF2026-0045,Restaurante La Cepa,1185.80,2026-11-13,19,pendiente,1185.80\nF2026-0047,Talleres Mecanicos Ibanez SL,4882.35,2026-11-24,8,pendiente,4882.35\nF2026-0048,Restaurante La Cepa,1318.90,2026-11-25,7,pendiente,1318.90\nF2026-0050,Restaurante La Cepa,1149.50,2026-11-27,5,pendiente,1149.50\nF2026-0051,Promociones Vega 21 SL,4918.65,2026-11-29,3,pendiente,4918.65\nF2026-0052,Comunidad Prop. Calle Olmo 12,3206.50,2026-12-01,1,pendiente,3206.50\n", "con": [{"name": "contrato_mirador.txt", "text": "CONTRATO DE SERVICIOS DE INSTALACION Y MANTENIMIENTO (EJEMPLO FICTICIO)\n\nEntre Instalaciones Demo SL (el Contratista) y Hotel Mirador Sierra SA (el Cliente), con fecha 15 de marzo de 2026.\n\nCLAUSULA 4. PRECIO Y FORMA DE PAGO\n4.1. Los trabajos se facturaran por obra o intervencion terminada.\n4.2. El Cliente abonara cada factura en el plazo de sesenta (60) dias naturales contados desde la fecha de conformidad firmada por el responsable de mantenimiento del hotel, y no desde la fecha de emision de la factura.\n4.3. La conformidad debera emitirse por escrito en un maximo de diez (10) dias desde la entrega del albaran.\n4.4. El pago se realizara por transferencia bancaria.\n\nCLAUSULA 5. DEMORA\n5.1. En caso de retraso en el pago, se aplicara el interes de demora previsto en la Ley 3/2004, de 29 de diciembre, por la que se establecen medidas de lucha contra la morosidad en las operaciones comerciales.\n\nANEXO I. CONFORMIDADES REGISTRADAS\n- Factura F2026-0037 (Sustitucion cuadro electrico): conformidad firmada el 20/10/2026.\n- Factura F2026-0040 (Obra menor cocina): conformidad firmada el 05/11/2026.\n"}, {"name": "contrato_vega21.txt", "text": "CONTRATO MARCO DE OBRAS Y SERVICIOS (EJEMPLO FICTICIO)\n\nEntre Instalaciones Demo SL (el Contratista) y Promociones Vega 21 SL (el Promotor), con fecha 2 de febrero de 2026.\n\nCLAUSULA 3. PAGO\n3.1. Las facturas se abonaran a los treinta (30) dias naturales de su fecha de emision.\n3.2. Las facturas seran validas con el numero de pedido del Promotor.\n\nCLAUSULA 6. INTERESES DE DEMORA\n6.1. Las partes pactan expresamente que el retraso en el pago devengara un interes de demora del doce por ciento (12 %) anual, sin necesidad de requerimiento previo.\n6.2. Se aplicara ademas una indemnizacion fija de cuarenta (40) euros por factura vencida y no pagada, en concepto de costes de cobro.\n\nCLAUSULA 9. COMUNICACIONES\n9.1. Las reclamaciones de pago podran realizarse por correo electronico a administracion@vega21.example.\n"}, {"name": "contrato_cerrada.txt", "text": "CONTRATO DE REFORMAS (EJEMPLO FICTICIO)\n\nEntre Instalaciones Demo SL (el Contratista) y Inmobiliaria Cerrada SL (el Cliente), con fecha 20 de abril de 2026.\n\nCLAUSULA 2. PRECIO Y PAGO\n2.1. Cada factura se abonara a los treinta (30) dias naturales de su fecha de emision.\n\nCLAUSULA 7. RETENCION DE GARANTIA\n7.1. El Cliente retendra el cinco por ciento (5 %) del importe total de cada factura en concepto de garantia de buena ejecucion.\n7.2. La retencion se liberara a los noventa (90) dias de la recepcion definitiva de la obra, previa comunicacion escrita del Contratista.\n7.3. La parte retenida no se considerara vencida a efectos de intereses de demora hasta su liberacion.\n\nCLAUSULA 8. INCIDENCIAS\n8.1. Cualquier discrepancia sobre una factura debera comunicarse por escrito en un plazo de siete (7) dias desde su recepcion.\n"}, {"name": "contrato_lacepa.txt", "text": "PEDIDO DE SERVICIOS (EJEMPLO FICTICIO)\n\nCliente: Restaurante La Cepa SL. Proveedor: Instalaciones Demo SL. Fecha: 12 de mayo de 2026.\n\nServicio: mantenimiento y reparaciones puntuales de la instalacion electrica y de climatizacion del local.\nPrecio: segun presupuesto aceptado por cada intervencion.\nPago: transferencia bancaria a 30 dias fecha factura.\n\n(El pedido no incluye clausulas de intereses ni de retencion. Se aplica la normativa general.)\n"}]};
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const eur = x => new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR',useGrouping:'always'}).format(x);
+const pct = x => (x*100).toFixed(0)+' %';
+const fdate = s => { const [y,m,d]=s.split('-'); return d+'/'+m+'/'+y; };
+const steps = ['Subir','Caja','Qué reclamar','Mensaje','Plan'];
+let cur = 0, loaded = false, analyzed = false, claimed = 0, tone = 'firme', selInv = 'F2026-0037', scen = 'esperado';
+const aplazOn = {};
+let allClientes = [];
+const cod = c => 'CLI-' + String(allClientes.indexOf(c)+1).padStart(2,'0');
+
+function go(i){
+  cur = i;
+  $$('.view').forEach((v,k)=>v.classList.toggle('on',k===i));
+  $$('#nav button').forEach((b,k)=>{ b.classList.toggle('on',k===i); b.classList.toggle('done',k!==i && (k<i || (analyzed && k===0))); b.disabled = k>0 && !analyzed; b.querySelector('.dot').textContent = b.classList.contains('done') ? '✓' : k+1; if(k===i) b.setAttribute('aria-current','step'); else b.removeAttribute('aria-current'); });
+  if(i===2) renderTable(); if(i===3) renderMsg(); if(i===4) renderPlan();
+  window.scrollTo(0,0);
+}
+$('#nav').innerHTML = steps.map((s,i)=>`<button class="step" data-i="${i}" type="button"><span class="dot">${i+1}</span><span class="lbl">${s}</span></button>`).join('');
+$$('#nav button').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; if(i>0 && !analyzed) return; go(i); });
+$$('[data-go]').forEach(b=>b.onclick=()=>go(+b.dataset.go));
+
+/* ===== 1 · subir archivos ===== */
+const files = {fac:null, ext:null, prov:null, con:[]};
+let usingSample = false;
+const plural = (n,s,p) => n+' '+(n===1?s:p);
+function loadXLSX(){ return window.XLSX ? Promise.resolve() : new Promise((ok,ko)=>{ const s=document.createElement('script');
+  s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload=ok; s.onerror=()=>ko(new Error('Sin conexión para leer Excel. Guárdalo como CSV y súbelo de nuevo.')); document.head.appendChild(s); }); }
+async function fileRows(f){
+  if(/\.xlsx?$/i.test(f.name)){ await loadXLSX(); const wb = XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
+    const ws = wb.Sheets[wb.SheetNames[0]]; const raw = XLSX.utils.sheet_to_json(ws,{raw:true,defval:''});
+    return raw.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[normH(k), v instanceof Date ? v : String(v)]))); }
+  return parseCSV(await f.text());
+}
+const DESC = {fac:r=>plural(r.length,'factura','facturas'), ext:r=>plural(r.length,'movimiento','movimientos'), prov:r=>plural(r.length,'factura','facturas')};
+function setDrop(k, state, text){
+  const d = document.querySelector(`.drop[data-k="${k}"]`);
+  d.classList.toggle('ok', state==='ok'); d.classList.toggle('err', state==='err');
+  d.querySelector('.st').textContent = text;
+  let x = d.querySelector('.x');
+  if(state){ if(!x){ x=document.createElement('button'); x.type='button'; x.className='x'; x.textContent='Quitar'; d.appendChild(x);
+      x.onclick=e=>{e.preventDefault();e.stopPropagation(); files[k]= k==='con'?[]:null; usingSample=false; d.querySelector('input').value=''; setDrop(k,null,'Arrastra aquí o pulsa'); refresh();}; } }
+  else if(x) x.remove();
+}
+async function takeFiles(k, list){
+  usingSample = false;
+  if(!list.length) return;
+  try{
+    if(k==='con'){
+      const ok=[], bad=[];
+      for(const f of list){ if(/\.(txt|md)$/i.test(f.name)) ok.push({name:f.name, text:await f.text()}); else bad.push(f.name); }
+      files.con = files.con.concat(ok);
+      if(!files.con.length){ setDrop(k,'err',`${bad.join(', ')}: en esta demo los contratos van en .txt`); }
+      else setDrop(k,'ok','✓ '+plural(files.con.length,'contrato','contratos')+(bad.length?` · ${bad.length} sin leer (no es .txt)`:''));
+    } else {
+      const f = list[0]; const t = readTable(k, await fileRows(f));
+      if(!t.rows.length) throw new Error('El archivo está vacío.');
+      if(t.miss.length) throw new Error('No encuentro: '+t.miss.map(m=>LABEL[m]).join(', ')+'.');
+      files[k] = {name:f.name, rows:t.rows, text: f.name.endsWith('.csv') ? await f.text() : ''};
+      setDrop(k,'ok',`✓ ${f.name} · ${DESC[k](t.rows)}`);
+    }
+  }catch(e){ files[k] = k==='con'?files.con:null; setDrop(k,'err',e.message); }
+  refresh();
+}
+function refresh(){
+  const falta = []; if(!files.fac) falta.push('las facturas emitidas'); if(!files.ext) falta.push('el extracto del banco');
+  $('#analyze').disabled = !!falta.length;
+  const extra = []; if(!files.prov) extra.push('sin facturas a pagar, la caja solo descuenta la nómina'); if(!files.con.length) extra.push('sin contratos, se usan la fecha de la factura y el interés legal');
+  $('#loadNote').textContent = falta.length ? 'Falta'+(falta.length>1?'n ':' ')+falta.join(' y ')+'.' : (usingSample ? 'Datos de ejemplo cargados. ' : 'Listo para analizar. ') + (extra.length ? 'Ojo: '+extra.join('; ')+'.' : '');
+}
+$$('.drop').forEach(d=>{
+  const k = d.dataset.k, inp = d.querySelector('input');
+  inp.onchange = () => takeFiles(k, [...inp.files]);
+  d.addEventListener('dragover', e=>{e.preventDefault(); d.classList.add('over');});
+  d.addEventListener('dragleave', ()=>d.classList.remove('over'));
+  d.addEventListener('drop', e=>{e.preventDefault(); d.classList.remove('over'); takeFiles(k, [...e.dataTransfer.files]);});
+});
+$('#loadEx').onclick = ()=>{
+  files.fac = {name:'facturas.csv', rows:readTable('fac',parseCSV(SAMPLE.fac)).rows, text:SAMPLE.fac};
+  files.ext = {name:'extracto.csv', rows:readTable('ext',parseCSV(SAMPLE.ext)).rows};
+  files.prov = {name:'facturas_proveedores.csv', rows:readTable('prov',parseCSV(SAMPLE.prov)).rows};
+  files.con = SAMPLE.con.map(c=>({...c}));
+  ['fac','ext','prov'].forEach(k=>setDrop(k,'ok',`✓ ${files[k].name} · ${DESC[k](files[k].rows)} (ejemplo)`));
+  setDrop('con','ok','✓ 4 contratos (ejemplo)');
+  usingSample = true; refresh();
+};
+$('#analyze').onclick = ()=>{
+  const same = s => s && s.replace(/\r/g,'').trim()===SAMPLE.fac.replace(/\r/g,'').trim();
+  try{
+    R = runEngine({fac:files.fac.rows, ext:files.ext.rows, prov:files.prov?files.prov.rows:[], con:files.con,
+                   verdad: (usingSample || same(files.fac.text)) ? parseCSV(SAMPLE.verdad) : null});
+  }catch(e){ $('#loadNote').textContent = 'No he podido analizar los archivos: '+e.message; return; }
+  allClientes = R.allClientes; claimed = 0; $('#claimed').textContent = eur(0);
+  const first = R.cobros.find(c=>!c.reclamar) || R.cobros[0]; selInv = first ? first.n : null;
+  $('#msgInv').innerHTML=''; $('#chat').innerHTML='<span class="note">Aún no has enviado ningún mensaje.</span>'; $('#suggest').innerHTML='';
+  for(const k in aplazOn) delete aplazOn[k];
+  analyzed = true; fillCaja(); go(1);
+};
+
+/* 2 caja */
+function fillCaja(){
+  $('#hueco').textContent = eur(Math.abs(R.hueco)); $('#hueco').className = 'big'+(R.hueco<=0?' ok':'');
+  $('#h-lbl').textContent = R.hueco>0 ? 'El 28/12 te faltan' : 'El 28/12 te sobran';
+  $('#c-prov-l').textContent = `Proveedores hasta el 28/12 (${plural(R.n_prov,'factura','facturas')})`;
+  $('#c-nom-l').textContent = R.nomina ? 'Nómina y Seguridad Social (la del último mes)' : 'Nómina y Seguridad Social (no aparece en el extracto)';
+  $('#c-caja').textContent = eur(R.caja);
+  $('#c-prov').textContent = '− '+eur(R.pagos_prov);
+  $('#c-nom').textContent = '− '+eur(R.nomina);
+  $('#c-res').textContent = eur(R.caja-R.salidas);
+  $('#k-n').textContent = R.cobros.length;
+  $('#k-imp').textContent = eur(R.metricas.importe_motor)+' pendientes';
+  $('#k-pmc').textContent = Math.round(R.metricas.pmc_dias)+' días';
+  const rec = R.cobros.filter(c=>c.reclamar);
+  $('#k-rec').textContent = rec.length+' de '+R.cobros.length;
+  $('#k-rec2').textContent = eur(rec.reduce((a,c)=>a+c.base,0))+' reclamables';
+}
+
+/* 3 tabla */
+function estado(c, ign){
+  if(ign) return ['Reclamar',''];
+  if(!c.reclamar) return ['Aún no vence','wait'];
+  if(c.retencion>0) return ['Reclamar','ret'];
+  return ['Reclamar',''];
+}
+function renderTable(){
+  const ign = $('#ignoreContract').checked;
+  $('#tbl tbody').innerHTML = R.cobros.map(c=>{
+    const [t,k]=estado(c,ign);
+    const venc = ign? c.venc_factura : c.venc_contrato;
+    const imp = ign? c.pendiente : c.base;
+    const d = dnum(HOY) - dnum(venc);
+    const when = d>0 ? `<span class="sub late">hace ${plural(d,'día','días')}</span>` : `<span class="sub">en ${plural(-d,'día','días')}</span>`;
+    const src = ign ? 'según factura' : (c.contrato ? 'según contrato' : 'según factura');
+    const int = ign ? '<span class="zero">—</span>' : (c.interes>0 ? eur(c.interes) : '<span class="zero">—</span>');
+    const subSt = !ign && c.retencion>0 ? `<span class="sub">sin la retención</span>` : (!ign && !c.reclamar ? `<span class="sub">${src}</span>` : '');
+    return `<tr class="row ${selInv===c.n?'sel':''}" data-n="${c.n}"><td class="cl"><b>${c.cliente}</b><span>${c.n}</span></td><td class="num amt">${eur(imp)}</td><td><span class="nowrap">${fdate(venc)}</span>${when}</td><td class="num">${int}</td><td><span class="estado ${k}">${t}</span>${subSt}</td></tr>`;
+  }).join('');
+  $$('#tbl .row').forEach(r=>r.onclick=()=>{selInv=r.dataset.n;renderTable();renderDetail();});
+  renderDetail();
+}
+function renderDetail(){
+  const c = R.cobros.find(x=>x.n===selInv); if(!c) return;
+  const ign = $('#ignoreContract').checked;
+  let h = `<h3>${c.cliente} · ${c.n}</h3>`;
+  if(ign){ h += `<div class="warn">Sin leer el contrato, ${c.n} parecería reclamable.${!c.reclamar?' <b>Reclamarla ahora sería un error: por contrato vence el '+fdate(c.venc_contrato)+'.</b>':''}</div>`; $('#detail').innerHTML=h; return; }
+  h += `<table><tr><td>Vence según factura</td><td class="num">${fdate(c.venc_factura)}</td></tr><tr><td>Vence según contrato</td><td class="num"><b>${fdate(c.venc_contrato)}</b></td></tr>`;
+  if(c.retencion>0) h += `<tr><td>Retención (no vencida)</td><td class="num">${eur(c.retencion)}</td></tr>`;
+  h += `<tr><td>Importe reclamable</td><td class="num">${eur(c.base)}</td></tr>`;
+  if(c.reclamar) h += `<tr><td>Interés (${String(c.tipo).replace('.',',')} % ${c.tipo_origen})</td><td class="num">${eur(c.interes)}</td></tr><tr><td>Costes de cobro</td><td class="num">${eur(c.coste)}</td></tr>`;
+  h += `</table>`;
+  if(c.cita) h += `<p class="note" style="margin:10px 0 4px">Cláusula encontrada en el contrato:</p><div class="quote">${c.cita}</div><p class="note">Confirma que es correcta antes de usarla. <label><input type="checkbox" checked> Confirmada</label></p>`;
+  else h += `<p class="note" style="margin-top:10px">Sin contrato cargado para este cliente: se aplica la factura y el tipo legal.</p>`;
+  const ct = R.contratos[c.cliente]; if(ct && ct.desde==='conformidad' && !ct.conformidad[c.n]) h += `<p class="note">Sin conformidad registrada para esta factura: se usa la fecha de la factura.</p>`;
+  if(!c.reclamar) h += `<div class="warn" style="margin-top:8px">Todavía no toca reclamar. Se programa un recordatorio cercano para el ${fdate(c.venc_contrato)}.</div>`;
+  $('#detail').innerHTML = h;
+}
+$('#ignoreContract').onchange = renderTable;
+
+/* 4 mensaje */
+const cobrables = () => R.cobros.filter(c=>c.reclamar);
+function makeMsg(c){
+  if(!c.reclamar) return `Todavía no toca reclamar ${c.n}: según el contrato vence el ${fdate(c.venc_contrato)}.\n\nSe programa un recordatorio cercano para ese día. No se envía nada hoy.`;
+  const base = eur(c.base), i = eur(c.interes);
+  const clausula = c.contrato && c.tipo_origen==='pactado' ? `Según la cláusula de intereses de nuestro contrato, el retraso devenga un ${String(c.tipo).replace('.',',')} % anual: a fecha de hoy son ${i}, más ${eur(c.coste)} de costes de cobro.` :
+                   `Conforme a la Ley 3/2004, el retraso devenga el tipo legal del ${String(R.tipo_legal).replace('.',',')} %: a fecha de hoy son ${i}, más ${eur(c.coste)} de costes de cobro.`;
+  const ret = c.retencion>0 ? ` (la retención del ${String(+(c.retencion_pct*100).toFixed(2)).replace('.',',')} % pactada, ${eur(c.retencion)}, no está incluida)` : '';
+  if(tone==='cercano') return `Hola, ¿qué tal? Os escribo por la factura ${c.n}, de ${base}${ret}, que venció el ${fdate(c.venc_contrato)}. Puede que se os haya pasado. ¿Podéis confirmarme cuándo la pagaréis? Si necesitáis que os la reenvíe, me lo decís.\n\nUn saludo,\n${R.empresa}`;
+  if(tone==='firme') return `Hola, os escribo por la factura ${c.n}, de ${base}${ret}, vencida el ${fdate(c.venc_contrato)} (${c.dias_vencida} días).\n\n${clausula}\n\n¿Podéis confirmarme la fecha de pago en las próximas 48 horas?\n\nUn saludo,\n${R.empresa}`;
+  return `Último aviso previo a la reclamación formal.\n\nLa factura ${c.n}, de ${base}${ret}, está vencida desde el ${fdate(c.venc_contrato)} (${c.dias_vencida} días). ${clausula}\n\nSi no recibimos el pago en 5 días, procederemos a la reclamación formal.\n\n${R.empresa}\n\n[Borrador sujeto a revisión]`;
+}
+function renderMsg(){
+  const sel = $('#msgInv');
+  if(!sel.options.length){
+    R.cobros.forEach(c=>{const o=document.createElement('option');o.value=c.n;o.textContent=`${c.cliente} · ${c.n} · ${eur(c.base)}${c.reclamar?'':' (aún no vence)'}`;sel.appendChild(o);});
+    sel.value=(R.cobros.find(c=>c.reclamar)||R.cobros[0]||{}).n||''; sel.onchange=renderMsg;
+    $$('.tone button').forEach(b=>b.onclick=()=>{tone=b.dataset.t;$$('.tone button').forEach(x=>x.classList.toggle('on',x===b));renderMsg();});
+    $('#approve').onclick=approve;
+  }
+  const c = R.cobros.find(x=>x.n===sel.value);
+  if(!c){ $('#draft').textContent='No hay facturas vencidas sin cobrar: no hace falta reclamar nada.'; $('#payload').textContent='{}'; $('#approve').disabled=true; return; }
+  $('#payload').textContent = JSON.stringify({cliente:cod(c.cliente),factura:c.n,pendiente:c.base,dias_vencida:c.dias_vencida,
+     clausula:c.cita? (c.tipo_origen==='pactado'?'interes_pactado_'+c.tipo+'pct':'interes_legal'):'sin_contrato',tono:tone},null,1);
+  $('#draft').textContent = makeMsg(c);
+  $('#approve').disabled = !c.reclamar;
+  $('#apNote').textContent = c.reclamar ? '' : 'No se puede enviar: aún no vence.';
+}
+function approve(){
+  const c = R.cobros.find(x=>x.n===$('#msgInv').value);
+  const chat = $('#chat'); if(chat.querySelector('.note')) chat.innerHTML='';
+  const hh = '10:4'+Math.min(9,chat.children.length);
+  chat.insertAdjacentHTML('beforeend',`<div class="b out">${$('#draft').textContent.replace(/\n/g,'<br>')}<small>${hh} ✓✓</small></div>`);
+  claimed += c.base; $('#claimed').textContent = eur(claimed);
+  const replies = {cercano:'Perdona, se nos pasó. Pagamos mañana.',firme:'Recibido. Lo pasamos hoy a administración y os confirmamos fecha.',ultimo:'Entendido. Hacemos la transferencia esta semana.'};
+  setTimeout(()=>{chat.insertAdjacentHTML('beforeend',`<div class="b in">${replies[tone]}<small>10:5${chat.children.length%10}</small></div>`);
+    $('#suggest').innerHTML = `<span class="chip">Comprobar en el extracto el 04/12</span><span class="chip">Si no entra: pasar a último aviso</span>`;},900);
+  $('#apNote').textContent='Enviado (simulado). Respuesta de ejemplo guionizada.';
+}
+$$('#v3 .tone button');
+
+/* 5 plan */
+const sc = {optimista:['Optimista','Cobras todo lo reclamable'],esperado:['Esperado','Solo clientes con retraso histórico ≤ 45 días'],prudente:['Prudente','La mitad de lo esperado'],estres:['Estrés','Un cuarto de lo esperado']};
+function renderPlan(){
+  $('#scen').innerHTML = Object.keys(sc).map(k=>`<button data-k="${k}" class="${k===scen?'on':''}"><b>${sc[k][0]} · ${eur(R.escenarios[k].cobros)}</b><small>${sc[k][1]}</small></button>`).join('');
+  $$('#scen button').forEach(b=>b.onclick=()=>{scen=b.dataset.k;renderPlan();});
+  $('#aplaz').innerHTML = R.aplazables.map(p=>{
+    const coste = p.imp*R.tipo_legal/100/365;
+    return `<label class="chk"><input type="checkbox" data-p="${p.n}" ${aplazOn[p.n]?'checked':''}><span><b>${p.prov}</b> · ${eur(p.imp)} · vence ${fdate(p.venc)} <span class="muted">· coste de demora ≈ ${eur(coste)} por día (interés legal)</span></span></label>`;}).join('');
+  $$('#aplaz input').forEach(i=>i.onchange=()=>{aplazOn[i.dataset.p]=i.checked;calcPlan();});
+  calcPlan();
+}
+function calcPlan(){
+  const e = R.escenarios[scen];
+  const ap = R.aplazables.filter(p=>aplazOn[p.n]).reduce((a,p)=>a+p.imp,0);
+  const res = R.caja - R.salidas + e.cobros + ap;
+  $('#p-h').textContent = eur(R.caja-R.salidas); $('#p-c').textContent = '+ '+eur(e.cobros); $('#p-a').textContent = '+ '+eur(ap); $('#p-r').textContent = eur(res);
+  $('#pcaja').textContent = eur(res); $('#pcaja').className = 'big '+(res>=0?'ok':'');
+  const w = Math.max(4,Math.min(100, (res+R.hueco)/(R.hueco+25000)*100));
+  $('#pbar').style.width = w+'%'; $('#pbar').className = res>=0?'':'neg';
+  $('#verdict').innerHTML = res>=0 ? `<span class="ok-t">✓ Llegas al 28/12 con ${eur(res)} de margen en este escenario.</span>` :
+    `<span class="bad-t">✗ Aún te faltan ${eur(-res)}.</span> <span class="note">Opciones: negociar un fraccionamiento con el cliente más grande, hablar con tu banco hoy o aplazar pagos con recargo (más caro).</span>`;
+}
+
+go(0);
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+PEDIDO DE SERVICIOS (EJEMPLO FICTICIO)
+
+Cliente: Restaurante La Cepa SL. Proveedor: Instalaciones Demo SL. Fecha: 12 de mayo de 2026.
+
+Servicio: mantenimiento y reparaciones puntuales de la instalacion electrica y de climatizacion del local.
+Precio: segun presupuesto aceptado por cada intervencion.
+Pago: transferencia bancaria a 30 dias fecha factura.
+
+(El pedido no incluye clausulas de intereses ni de retencion. Se aplica la normativa general.)

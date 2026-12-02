@@ -1,0 +1,17 @@
+n_factura,cliente,total,fecha_vencimiento,dias_vencida,estado,importe_pendiente
+F2026-0005,Hotel Mirador Sierra SA,8155.40,2026-08-18,106,parcial,4077.70
+F2026-0008,Promociones Vega 21 SL,6679.20,2026-07-30,125,pendiente,6679.20
+F2026-0009,Inmobiliaria Cerrada SL,2982.65,2026-08-02,122,parcial,1491.32
+F2026-0018,Restaurante La Cepa,2504.70,2026-08-15,109,pendiente,2504.70
+F2026-0030,Inmobiliaria Cerrada SL,4954.95,2026-09-15,78,pendiente,4954.95
+F2026-0032,Colegio San Anselmo,6292.00,2026-10-24,39,pendiente,6292.00
+F2026-0037,Hotel Mirador Sierra SA,9365.40,2026-11-08,24,pendiente,9365.40
+F2026-0040,Hotel Mirador Sierra SA,4368.10,2026-11-24,8,pendiente,4368.10
+F2026-0043,Promociones Vega 21 SL,7967.85,2026-11-09,23,pendiente,7967.85
+F2026-0044,Inmobiliaria Cerrada SL,3472.70,2026-11-12,20,pendiente,3472.70
+F2026-0045,Restaurante La Cepa,1185.80,2026-11-13,19,pendiente,1185.80
+F2026-0047,Talleres Mecanicos Ibanez SL,4882.35,2026-11-24,8,pendiente,4882.35
+F2026-0048,Restaurante La Cepa,1318.90,2026-11-25,7,pendiente,1318.90
+F2026-0050,Restaurante La Cepa,1149.50,2026-11-27,5,pendiente,1149.50
+F2026-0051,Promociones Vega 21 SL,4918.65,2026-11-29,3,pendiente,4918.65
+F2026-0052,Comunidad Prop. Calle Olmo 12,3206.50,2026-12-01,1,pendiente,3206.50
