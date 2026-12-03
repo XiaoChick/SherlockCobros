@@ -244,9 +244,6 @@
 <section class="view" id="v2">
   <h1>3 · Qué reclamar, y qué todavía no</h1>
   <p class="lead">El vencimiento que cuenta es el del contrato, no el de la factura. Pulsa una fila para ver la cláusula.</p>
-  <div class="strip" style="margin-bottom:10px">
-    <label class="chk"><input type="checkbox" id="ignoreContract"> <span>Ver cómo quedaría <b>ignorando los contratos</b> (como una herramienta que solo mira la fecha de la factura)</span></label>
-  </div>
   <div class="tone sortby" style="margin-bottom:12px"><span class="muted">Ordenar:</span><button data-sort="urgencia" class="on">Por urgencia</button><button data-sort="cliente">Por cliente</button></div>
   <div class="grid" style="grid-template-columns:1.9fr 1fr">
     <div class="card tblwrap">
@@ -609,30 +606,27 @@ function fillCaja(){
 }
 
 /* 3 tabla */
-function estado(c, ign){
-  if(ign) return ['Reclamar',''];
+function estado(c){
   if(!c.reclamar) return ['Aún no vence','wait'];
   if(c.retencion>0) return ['Reclamar','ret'];
   return ['Reclamar',''];
 }
 let sortBy = 'urgencia';
 /* Urgencia: arriba lo que lleva más tiempo vencido; lo que aún no vence queda abajo, lo más próximo primero */
-function urgOrder(list, ign){
-  const v = c => ign ? c.venc_factura : c.venc_contrato;
-  return list.slice().sort((a,b)=>{ const va=v(a), vb=v(b); return va<vb?-1:va>vb?1:(b.base-a.base); });
+function urgOrder(list){
+  return list.slice().sort((a,b)=>{ const va=a.venc_contrato, vb=b.venc_contrato; return va<vb?-1:va>vb?1:(b.base-a.base); });
 }
 function renderTable(){
-  const ign = $('#ignoreContract').checked;
-  const ord = urgOrder(R.cobros, ign);
+  const ord = urgOrder(R.cobros);
   const row = (c, child) => {
-    const [t,k]=estado(c,ign);
-    const venc = ign? c.venc_factura : c.venc_contrato;
-    const imp = ign? c.pendiente : c.base;
+    const [t,k]=estado(c);
+    const venc = c.venc_contrato;
+    const imp = c.base;
     const d = dnum(HOY) - dnum(venc);
     const when = d>0 ? `<span class="sub late">hace ${plural(d,'día','días')}</span>` : `<span class="sub">en ${plural(-d,'día','días')}</span>`;
-    const src = ign ? 'según factura' : (c.contrato ? 'según contrato' : 'según factura');
-    const int = ign ? '<span class="zero">—</span>' : (c.interes>0 ? eur(c.interes) : '<span class="zero">—</span>');
-    const subSt = !ign && c.retencion>0 ? `<span class="sub">sin la retención</span>` : (!ign && !c.reclamar ? `<span class="sub">${src}</span>` : '');
+    const src = c.contrato ? 'según contrato' : 'según factura';
+    const int = c.interes>0 ? eur(c.interes) : '<span class="zero">—</span>';
+    const subSt = c.retencion>0 ? `<span class="sub">sin la retención</span>` : (!c.reclamar ? `<span class="sub">${src}</span>` : '');
     const cl = child ? `<b>${c.n}</b>` : `<b>${c.cliente}</b><span>${c.n}</span>`;
     return `<tr class="row${child?' child':''}${selInv===c.n?' sel':''}" data-n="${c.n}"><td class="cl">${cl}</td><td class="num amt">${eur(imp)}</td><td><span class="nowrap">${fdate(venc)}</span>${when}</td><td class="num">${int}</td><td><span class="estado ${k}">${t}</span>${subSt}</td></tr>`;
   };
@@ -641,8 +635,8 @@ function renderTable(){
     const grupos = [], idx = {};
     ord.forEach(c=>{ if(!(c.cliente in idx)){ idx[c.cliente]=grupos.length; grupos.push({cliente:c.cliente, fac:[]}); } grupos[idx[c.cliente]].fac.push(c); });
     $('#tbl tbody').innerHTML = grupos.map(g=>{
-      const tot = g.fac.reduce((a,c)=>a+(ign?c.pendiente:c.base),0);
-      const nRec = ign ? g.fac.length : g.fac.filter(c=>c.reclamar).length;
+      const tot = g.fac.reduce((a,c)=>a+c.base,0);
+      const nRec = g.fac.filter(c=>c.reclamar).length;
       const meta = plural(g.fac.length,'factura','facturas') + (nRec<g.fac.length ? ` · ${nRec} reclamable${nRec===1?'':'s'} ya` : '');
       return `<tr class="grp"><td><b>${g.cliente}</b><span class="gmeta">${meta}</span></td><td class="num amt">${eur(tot)}</td><td colspan="3"></td></tr>` + g.fac.map(c=>row(c,true)).join('');
     }).join('');
@@ -654,9 +648,7 @@ function renderTable(){
 }
 function renderDetail(){
   const c = R.cobros.find(x=>x.n===selInv); if(!c) return;
-  const ign = $('#ignoreContract').checked;
   let h = `<h3>${c.cliente} · ${c.n}</h3>`;
-  if(ign){ h += `<div class="warn">Sin leer el contrato, ${c.n} parecería reclamable.${!c.reclamar?' <b>Reclamarla ahora sería un error: por contrato vence el '+fdate(c.venc_contrato)+'.</b>':''}</div>`; $('#detail').innerHTML=h; return; }
   h += `<table><tr><td>Vence según factura</td><td class="num">${fdate(c.venc_factura)}</td></tr><tr><td>Vence según contrato</td><td class="num"><b>${fdate(c.venc_contrato)}</b></td></tr>`;
   if(c.retencion>0) h += `<tr><td>Retención (no vencida)</td><td class="num">${eur(c.retencion)}</td></tr>`;
   h += `<tr><td>Importe reclamable</td><td class="num">${eur(c.base)}</td></tr>`;
@@ -668,7 +660,6 @@ function renderDetail(){
   if(!c.reclamar) h += `<div class="warn" style="margin-top:8px">Todavía no toca reclamar. Se programa un recordatorio cercano para el ${fdate(c.venc_contrato)}.</div>`;
   $('#detail').innerHTML = h;
 }
-$('#ignoreContract').onchange = renderTable;
 $$('.sortby button').forEach(b=>b.onclick=()=>{ sortBy=b.dataset.sort; $$('.sortby button').forEach(x=>x.classList.toggle('on',x===b)); renderTable(); });
 
 /* 4 mensaje */
