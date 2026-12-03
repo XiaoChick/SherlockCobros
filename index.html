@@ -215,11 +215,11 @@
 
 
 <section class="view" id="v1">
-  <h1>2 · ¿Llegas al 28 de diciembre?</h1>
-  <p class="lead">Lo que tienes hoy menos lo que debes pagar hasta esa fecha.</p>
+  <h1>2 · ¿Llegas a final de mes?</h1>
+  <p class="lead">Lo que tienes hoy menos lo que debes pagar antes de que acabe el mes.</p>
   <div class="grid g2">
     <div class="card hero">
-      <div class="muted" id="h-lbl">El 28/12 te faltan</div>
+      <div class="muted" id="h-lbl">A final de mes te faltan</div>
       <div class="big" id="hueco">—</div>
       <p class="note" style="margin-top:10px">Sin contar ningún cobro pendiente.</p>
     </div>
@@ -227,7 +227,7 @@
       <h3>De dónde sale</h3>
       <table>
         <tr><td>Caja hoy (banco)</td><td class="num" id="c-caja"></td></tr>
-        <tr><td id="c-prov-l">Proveedores hasta el 28/12</td><td class="num" id="c-prov"></td></tr>
+        <tr><td id="c-prov-l">Proveedores hasta final de mes</td><td class="num" id="c-prov"></td></tr>
         <tr><td id="c-nom-l">Nómina y Seguridad Social</td><td class="num" id="c-nom"></td></tr>
         <tr><td><b>Resultado</b></td><td class="num"><b id="c-res"></b></td></tr>
       </table>
@@ -290,19 +290,19 @@
   <p class="lead">No prometemos cobrar: te enseñamos cuánto entra en cada escenario y qué te queda por resolver.</p>
   <div class="grid" style="grid-template-columns:1fr 1.2fr">
     <div class="card">
-      <h3>¿Cuánto cobras antes del 28/12?</h3>
+      <h3>¿Cuánto cobras antes de final de mes?</h3>
       <div class="scen grid" id="scen"></div>
       <p class="note" style="margin-top:10px">Los porcentajes de los escenarios prudente y de estrés son supuestos de prueba, no datos medidos.</p>
     </div>
     <div class="card">
-      <div class="muted">Caja prevista el 28/12</div>
+      <div class="muted">Caja prevista a final de mes</div>
       <div class="big" id="pcaja">—</div>
       <div class="bar" style="margin:12px 0"><i id="pbar" style="width:0"></i></div>
       <table>
         <tr><td>Hueco inicial</td><td class="num" id="p-h"></td></tr>
         <tr><td>Cobros del escenario</td><td class="num" id="p-c"></td></tr>
         <tr><td>Pagos que decides aplazar</td><td class="num" id="p-a"></td></tr>
-        <tr><td><b>Caja el 28/12</b></td><td class="num"><b id="p-r"></b></td></tr>
+        <tr><td><b>Caja a final de mes</b></td><td class="num"><b id="p-r"></b></td></tr>
       </table>
       <div id="verdict" style="margin-top:10px"></div>
     </div>
@@ -590,8 +590,8 @@ $('#analyze').onclick = ()=>{
 /* 2 caja */
 function fillCaja(){
   $('#hueco').textContent = eur(Math.abs(R.hueco)); $('#hueco').className = 'big'+(R.hueco<=0?' ok':'');
-  $('#h-lbl').textContent = R.hueco>0 ? 'El 28/12 te faltan' : 'El 28/12 te sobran';
-  $('#c-prov-l').textContent = `Proveedores hasta el 28/12 (${plural(R.n_prov,'factura','facturas')})`;
+  $('#h-lbl').textContent = R.hueco>0 ? 'A final de mes te faltan' : 'A final de mes te sobran';
+  $('#c-prov-l').textContent = `Proveedores hasta final de mes (${plural(R.n_prov,'factura','facturas')})`;
   $('#c-nom-l').textContent = R.nomina ? 'Nómina y Seguridad Social (la del último mes)' : 'Nómina y Seguridad Social (no aparece en el extracto)';
   $('#c-caja').textContent = eur(R.caja);
   $('#c-prov').textContent = '− '+eur(R.pagos_prov);
@@ -722,7 +722,7 @@ function calcPlan(){
   $('#pcaja').textContent = eur(res); $('#pcaja').className = 'big '+(res>=0?'ok':'');
   const w = Math.max(4,Math.min(100, (res+R.hueco)/(R.hueco+25000)*100));
   $('#pbar').style.width = w+'%'; $('#pbar').className = res>=0?'':'neg';
-  $('#verdict').innerHTML = res>=0 ? `<span class="ok-t">✓ Llegas al 28/12 con ${eur(res)} de margen en este escenario.</span>` :
+  $('#verdict').innerHTML = res>=0 ? `<span class="ok-t">✓ Llegas a final de mes con ${eur(res)} de margen en este escenario.</span>` :
     `<span class="bad-t">✗ Aún te faltan ${eur(-res)}.</span> <span class="note">Opciones: negociar un fraccionamiento con el cliente más grande, hablar con tu banco hoy o aplazar pagos con recargo (más caro).</span>`;
 }
 
