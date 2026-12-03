@@ -105,6 +105,11 @@
   .quote{border-left:4px solid var(--green);background:var(--mint);padding:10px 14px;border-radius:0 10px 10px 0;font-style:italic;color:#12392C}
   .tone button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;margin-right:6px}
   .tone button.on{background:var(--green);color:#FAF9F6;border-color:var(--green);font-weight:600}
+  .sortby{display:flex;align-items:center;flex-wrap:wrap}.sortby .muted{margin-right:8px;font-size:13px}
+  #tbl tr.grp td{background:var(--soft);padding:9px 14px;border-bottom:1px solid var(--line)}
+  #tbl tr.grp b{font-weight:700;font-size:14px}#tbl tr.grp .gmeta{display:block;font-size:12px;color:var(--muted);font-weight:500}
+  #tbl tr.row.child td.cl{padding-left:36px;position:relative}
+  #tbl tr.row.child td.cl::before{content:"";position:absolute;left:18px;top:0;bottom:50%;width:10px;border-left:2px solid #D3CEC2;border-bottom:2px solid #D3CEC2;border-bottom-left-radius:4px}
   .msg{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:14px 16px;white-space:pre-wrap}
   pre.payload{background:var(--slate);color:#9FE0BE;border-radius:10px;padding:12px 14px;font-size:12.5px;overflow:auto;margin:6px 0 0}
   .chat{background:#EFEBE2;border-radius:14px;padding:14px;min-height:250px;display:flex;flex-direction:column;gap:8px}
@@ -242,6 +247,7 @@
   <div class="strip" style="margin-bottom:10px">
     <label class="chk"><input type="checkbox" id="ignoreContract"> <span>Ver cómo quedaría <b>ignorando los contratos</b> (como una herramienta que solo mira la fecha de la factura)</span></label>
   </div>
+  <div class="tone sortby" style="margin-bottom:12px"><span class="muted">Ordenar:</span><button data-sort="urgencia" class="on">Por urgencia</button><button data-sort="cliente">Por cliente</button></div>
   <div class="grid" style="grid-template-columns:1.9fr 1fr">
     <div class="card tblwrap">
       <table id="tbl"><thead><tr><th>Cliente y factura</th><th class="num">Pendiente</th><th>Vencimiento</th><th class="num">Interés</th><th>Estado</th></tr></thead><tbody></tbody></table>
@@ -609,9 +615,16 @@ function estado(c, ign){
   if(c.retencion>0) return ['Reclamar','ret'];
   return ['Reclamar',''];
 }
+let sortBy = 'urgencia';
+/* Urgencia: arriba lo que lleva más tiempo vencido; lo que aún no vence queda abajo, lo más próximo primero */
+function urgOrder(list, ign){
+  const v = c => ign ? c.venc_factura : c.venc_contrato;
+  return list.slice().sort((a,b)=>{ const va=v(a), vb=v(b); return va<vb?-1:va>vb?1:(b.base-a.base); });
+}
 function renderTable(){
   const ign = $('#ignoreContract').checked;
-  $('#tbl tbody').innerHTML = R.cobros.map(c=>{
+  const ord = urgOrder(R.cobros, ign);
+  const row = (c, child) => {
     const [t,k]=estado(c,ign);
     const venc = ign? c.venc_factura : c.venc_contrato;
     const imp = ign? c.pendiente : c.base;
@@ -620,8 +633,22 @@ function renderTable(){
     const src = ign ? 'según factura' : (c.contrato ? 'según contrato' : 'según factura');
     const int = ign ? '<span class="zero">—</span>' : (c.interes>0 ? eur(c.interes) : '<span class="zero">—</span>');
     const subSt = !ign && c.retencion>0 ? `<span class="sub">sin la retención</span>` : (!ign && !c.reclamar ? `<span class="sub">${src}</span>` : '');
-    return `<tr class="row ${selInv===c.n?'sel':''}" data-n="${c.n}"><td class="cl"><b>${c.cliente}</b><span>${c.n}</span></td><td class="num amt">${eur(imp)}</td><td><span class="nowrap">${fdate(venc)}</span>${when}</td><td class="num">${int}</td><td><span class="estado ${k}">${t}</span>${subSt}</td></tr>`;
-  }).join('');
+    const cl = child ? `<b>${c.n}</b>` : `<b>${c.cliente}</b><span>${c.n}</span>`;
+    return `<tr class="row${child?' child':''}${selInv===c.n?' sel':''}" data-n="${c.n}"><td class="cl">${cl}</td><td class="num amt">${eur(imp)}</td><td><span class="nowrap">${fdate(venc)}</span>${when}</td><td class="num">${int}</td><td><span class="estado ${k}">${t}</span>${subSt}</td></tr>`;
+  };
+  if(sortBy==='cliente'){
+    /* Empresas ordenadas por su factura más urgente; sus facturas debajo, sangradas */
+    const grupos = [], idx = {};
+    ord.forEach(c=>{ if(!(c.cliente in idx)){ idx[c.cliente]=grupos.length; grupos.push({cliente:c.cliente, fac:[]}); } grupos[idx[c.cliente]].fac.push(c); });
+    $('#tbl tbody').innerHTML = grupos.map(g=>{
+      const tot = g.fac.reduce((a,c)=>a+(ign?c.pendiente:c.base),0);
+      const nRec = ign ? g.fac.length : g.fac.filter(c=>c.reclamar).length;
+      const meta = plural(g.fac.length,'factura','facturas') + (nRec<g.fac.length ? ` · ${nRec} reclamable${nRec===1?'':'s'} ya` : '');
+      return `<tr class="grp"><td><b>${g.cliente}</b><span class="gmeta">${meta}</span></td><td class="num amt">${eur(tot)}</td><td colspan="3"></td></tr>` + g.fac.map(c=>row(c,true)).join('');
+    }).join('');
+  } else {
+    $('#tbl tbody').innerHTML = ord.map(c=>row(c,false)).join('');
+  }
   $$('#tbl .row').forEach(r=>r.onclick=()=>{selInv=r.dataset.n;renderTable();renderDetail();});
   renderDetail();
 }
@@ -642,6 +669,7 @@ function renderDetail(){
   $('#detail').innerHTML = h;
 }
 $('#ignoreContract').onchange = renderTable;
+$$('.sortby button').forEach(b=>b.onclick=()=>{ sortBy=b.dataset.sort; $$('.sortby button').forEach(x=>x.classList.toggle('on',x===b)); renderTable(); });
 
 /* 4 mensaje */
 const cobrables = () => R.cobros.filter(c=>c.reclamar);
@@ -660,7 +688,7 @@ function renderMsg(){
   if(!sel.options.length){
     R.cobros.forEach(c=>{const o=document.createElement('option');o.value=c.n;o.textContent=`${c.cliente} · ${c.n} · ${eur(c.base)}${c.reclamar?'':' (aún no vence)'}`;sel.appendChild(o);});
     sel.value=(R.cobros.find(c=>c.reclamar)||R.cobros[0]||{}).n||''; sel.onchange=renderMsg;
-    $$('.tone button').forEach(b=>b.onclick=()=>{tone=b.dataset.t;$$('.tone button').forEach(x=>x.classList.toggle('on',x===b));renderMsg();});
+    $$('#v3 .tone button').forEach(b=>b.onclick=()=>{tone=b.dataset.t;$$('#v3 .tone button').forEach(x=>x.classList.toggle('on',x===b));renderMsg();});
     $('#approve').onclick=approve;
   }
   const c = R.cobros.find(x=>x.n===sel.value);
